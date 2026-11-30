@@ -89,15 +89,17 @@ export default function AccountPage() {
   }
 
   return (
-    <>
-      <Head
-        title={isRegister ? "Tạo tài khoản" : "Đăng nhập"}
-        sub={isRegister
-          ? "Tạo tài khoản để lưu thông tin tài khoản trên máy chủ."
-          : "Đăng nhập bằng tài khoản đã đăng ký."}
-      />
+    <div className="mx-auto w-full max-w-[480px] md:flex md:min-h-[calc(100vh-5.75rem)] md:flex-col md:justify-center">
+      <div className="text-center">
+        <Head
+          title={isRegister ? "Tạo tài khoản" : "Đăng nhập"}
+          sub={isRegister
+            ? "Tạo tài khoản để lưu thông tin tài khoản trên máy chủ."
+            : "Đăng nhập bằng tài khoản đã đăng ký."}
+        />
+      </div>
       <form
-        className="flex max-w-[480px] flex-col gap-2.5 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 sm:p-6"
+        className="flex w-full flex-col gap-2.5 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 sm:p-6"
         onSubmit={submit}
       >
         <label className="mt-2 font-bold" htmlFor="account-email">Email</label>
@@ -141,6 +143,6 @@ export default function AccountPage() {
           Tiến độ học vẫn được lưu trên thiết bị này. Không dùng mật khẩu quan trọng của bạn.
         </p>
       </form>
-    </>
+    </div>
   );
 }
