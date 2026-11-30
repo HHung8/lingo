@@ -23,11 +23,11 @@ public class JlptContentController {
     }
 
     @GetMapping
-    public List<Dto.JlptContentLesson> lessons(
+    public List<Dto.JlptContentSummary> lessons(
             @PathVariable String lang,
             @RequestParam(defaultValue = "N5") String level,
             @RequestParam String category) {
-        return content.lessons(lang, level, category);
+        return content.lessonSummaries(lang, level, category);
     }
 
     @GetMapping("/{id}")

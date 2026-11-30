@@ -29,8 +29,14 @@ public class AdminJlptContentController {
     }
 
     @GetMapping
-    public List<Dto.JlptContentLesson> lessons(@RequestParam String category) {
-        return content.lessons("ja", "N5", category);
+    public List<Dto.JlptContentSummary> lessons(@RequestParam String category) {
+        return content.lessonSummaries("ja", "N5", category);
+    }
+
+    @GetMapping("/{id}")
+    public Dto.JlptContentLesson lesson(@PathVariable UUID id) {
+        return content.lesson("ja", id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy bài học"));
     }
 
     @PostMapping

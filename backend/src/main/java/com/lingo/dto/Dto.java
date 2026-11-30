@@ -30,14 +30,54 @@ public final class Dto {
             @NotBlank @Size(max = 300) String meaning,
             @Size(max = 500) String example,
             @Size(max = 500) String translation) {}
+    public record ExerciseSet(List<ExerciseSection> sections) {
+        public ExerciseSet {
+            sections = sections == null ? List.of() : sections;
+        }
+    }
+    public record ExerciseSection(String kind, String title, String passage, List<ExerciseQuestion> questions) {
+        public ExerciseSection {
+            questions = questions == null ? List.of() : questions;
+        }
+    }
+    public record ExerciseQuestion(
+            String prompt,
+            List<String> options,
+            int answerIndex,
+            String answer,
+            List<String> acceptedAnswers,
+            List<String> tokens,
+            String explanation) {
+        public ExerciseQuestion {
+            options = options == null ? List.of() : options;
+            acceptedAnswers = acceptedAnswers == null ? List.of() : acceptedAnswers;
+            tokens = tokens == null ? List.of() : tokens;
+        }
+    }
+    public record JlptContentSummary(
+            String id, String level, String category, int lessonNumber, String title, boolean hasAudio) {}
     public record JlptContentLesson(
-            String id, String level, String category, int lessonNumber, String title, String content, String audioUrl) {}
+            String id,
+            String level,
+            String category,
+            int lessonNumber,
+            String title,
+            String content,
+            String audioUrl,
+            ExerciseSet exerciseSet) {}
     public record JlptContentRequest(
             @Pattern(regexp = "grammar|reading|listening|exercises") String category,
             @Min(1) int lessonNumber,
             @NotBlank @Size(max = 160) String title,
-            @NotBlank @Size(max = 20000) String content,
-            @Size(max = 2048) String audioUrl) {}
+            @Size(max = 20000) String content,
+            @Size(max = 2048) String audioUrl,
+            ExerciseSet exerciseSet) {
+        public JlptContentRequest {
+            if (exerciseSet == null) {
+                exerciseSet = new ExerciseSet(List.of());
+            }
+        }
+    }
     public record AdminUnit(UUID id, String title, String language) {}
     public record AdminLesson(UUID id, UUID unitId, String title, String unit, String language, String content) {}
     public record CreateLessonRequest(
