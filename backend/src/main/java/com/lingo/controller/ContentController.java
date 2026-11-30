@@ -3,6 +3,7 @@ package com.lingo.controller;
 import com.lingo.dto.Dto;
 import com.lingo.service.ContentService;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,7 +22,7 @@ public class ContentController {
     }
 
     @GetMapping("/units")
-    public List<Dto.Unit> units(@PathVariable String lang, @AuthenticationPrincipal Long userId) {
+    public List<Dto.Unit> units(@PathVariable String lang, @AuthenticationPrincipal UUID userId) {
         return content.units(lang, userId);
     }
 
@@ -38,12 +39,12 @@ public class ContentController {
     }
 
     @GetMapping("/lessons/{lessonId}")
-    public Dto.Lesson lesson(@PathVariable String lang, @PathVariable long lessonId) {
+    public Dto.Lesson lesson(@PathVariable String lang, @PathVariable UUID lessonId) {
         return content.lesson(lang, lessonId);
     }
 
     @GetMapping("/quiz")
-    public List<Dto.Question> quiz(@PathVariable String lang, @RequestParam(required = false) Long lesson) {
+    public List<Dto.Question> quiz(@PathVariable String lang, @RequestParam(required = false) UUID lesson) {
         return content.quiz(lang, lesson);
     }
 }

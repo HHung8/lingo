@@ -4,6 +4,7 @@ import com.lingo.dto.Dto;
 import com.lingo.service.ProgressService;
 import jakarta.validation.Valid;
 import java.util.Map;
+import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -29,24 +30,24 @@ public class ProgressController {
 
     @PostMapping("/me/languages/{lang}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void enroll(@AuthenticationPrincipal Long userId, @PathVariable String lang) {
+    public void enroll(@AuthenticationPrincipal UUID userId, @PathVariable String lang) {
         execute(() -> progress.enroll(userId, lang));
     }
 
     @GetMapping("/me/summary")
-    public Dto.Summary summary(@AuthenticationPrincipal Long userId, @RequestParam String lang) {
+    public Dto.Summary summary(@AuthenticationPrincipal UUID userId, @RequestParam String lang) {
         return call(() -> progress.summary(userId, lang));
     }
 
     @PostMapping("/me/study")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void study(@AuthenticationPrincipal Long userId, @Valid @RequestBody Dto.StudyRequest req) {
+    public void study(@AuthenticationPrincipal UUID userId, @Valid @RequestBody Dto.StudyRequest req) {
         execute(() -> progress.logStudy(userId, req.lang(), req.minutes()));
     }
 
     @PostMapping("/quiz/attempts")
     @ResponseStatus(HttpStatus.CREATED)
-    public Map<String, Long> attempt(@AuthenticationPrincipal Long userId, @Valid @RequestBody Dto.AttemptRequest req) {
+    public Map<String, UUID> attempt(@AuthenticationPrincipal UUID userId, @Valid @RequestBody Dto.AttemptRequest req) {
         try {
             return Map.of("id", progress.saveAttempt(userId, req.lessonId(), req.score(), req.total()));
         } catch (ProgressService.ProgressBadRequestException e) {
@@ -58,7 +59,7 @@ public class ProgressController {
 
     @PostMapping("/cards/{cardId}/review")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void review(@AuthenticationPrincipal Long userId, @PathVariable long cardId,
+    public void review(@AuthenticationPrincipal UUID userId, @PathVariable UUID cardId,
                        @RequestBody Dto.ReviewRequest req) {
         try {
             progress.reviewCard(userId, cardId, req.known());

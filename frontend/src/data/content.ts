@@ -29,7 +29,7 @@ export const CONTENT: Record<Lang, Content> = {
     ],
     lessons: [
       {
-        id: 1,
+        id: "sample-ja-lesson-1",
         title: "Bài 3: Chào hỏi và giới thiệu bản thân",
         unit: "Chào hỏi, giới thiệu",
         content: "Các câu chào thường gặp\n\nおはようございます — Ohayō gozaimasu — Chào buổi sáng (lịch sự)\nこんにちは — Konnichiwa — Xin chào, dùng vào ban ngày\nこんばんは — Konbanwa — Chào buổi tối\nはじめまして — Hajimemashite — Rất vui được gặp lần đầu\nよろしくお願いします — Yoroshiku onegaishimasu — Rất mong được làm quen\n\nMẫu tự giới thiệu\n\nはじめまして。\nわたしは〇〇です。\nベトナムから来ました。\nどうぞよろしくお願いします。\n\nGhi nhớ: は trong câu わたしは là trợ từ chủ đề và được đọc là “wa”. です làm câu lịch sự hơn.",
@@ -64,7 +64,7 @@ export const CONTENT: Record<Lang, Content> = {
     ],
     lessons: [
       {
-        id: 1,
+        id: "sample-en-lesson-1",
         title: "Bài 3: Giới thiệu bản thân",
         unit: "Chào hỏi, giới thiệu",
         content: "Hello! — Xin chào!\nNice to meet you. — Rất vui được gặp bạn.\nMy name is … — Tên tôi là …\nI am from … — Tôi đến từ …",

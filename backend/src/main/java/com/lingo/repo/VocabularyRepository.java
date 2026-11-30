@@ -3,6 +3,7 @@ package com.lingo.repo;
 import com.lingo.dto.Dto;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -10,7 +11,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class VocabularyRepository {
     private static final RowMapper<Dto.VocabularyWord> WORD_MAPPER = (rs, n) -> new Dto.VocabularyWord(
-            rs.getLong("id"),
+            rs.getObject("id", UUID.class),
             rs.getString("level"),
             rs.getInt("lesson_number"),
             rs.getString("word"),
@@ -55,7 +56,7 @@ public class VocabularyRepository {
     }
 
     public Optional<Dto.VocabularyWord> create(Dto.VocabularyRequest request) {
-        Optional<Long> id = db.sql("""
+        Optional<UUID> id = db.sql("""
                 INSERT INTO vocabulary_words(language_id, jlpt_level, lesson_number, word, reading, meaning, example, translation)
                 SELECT id, :level, :lesson, :word, :reading, :meaning, :example, :translation
                 FROM languages
@@ -69,12 +70,12 @@ public class VocabularyRepository {
                 .param("meaning", request.meaning().trim())
                 .param("example", valueOrEmpty(request.example()))
                 .param("translation", valueOrEmpty(request.translation()))
-                .query(Long.class)
+                .query(UUID.class)
                 .optional();
         return id.flatMap(this::findById);
     }
 
-    public Optional<Dto.VocabularyWord> update(long id, Dto.VocabularyRequest request) {
+    public Optional<Dto.VocabularyWord> update(UUID id, Dto.VocabularyRequest request) {
         int updated = db.sql("""
                 UPDATE vocabulary_words
                 SET jlpt_level = :level, lesson_number = :lesson, word = :word, reading = :reading,
@@ -94,7 +95,7 @@ public class VocabularyRepository {
         return updated == 0 ? Optional.empty() : findById(id);
     }
 
-    public boolean delete(long id) {
+    public boolean delete(UUID id) {
         return db.sql("""
                 DELETE FROM vocabulary_words
                 WHERE id = :id
@@ -104,7 +105,7 @@ public class VocabularyRepository {
                 .update() > 0;
     }
 
-    private Optional<Dto.VocabularyWord> findById(long id) {
+    private Optional<Dto.VocabularyWord> findById(UUID id) {
         return db.sql("""
                 SELECT id, jlpt_level AS level, lesson_number, word, reading, meaning, example, translation
                 FROM vocabulary_words

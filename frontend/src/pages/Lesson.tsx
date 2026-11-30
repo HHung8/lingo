@@ -18,8 +18,7 @@ export default function Lesson() {
     return () => { active = false; };
   }, [meta.code]);
 
-  const id = Number(lessonId);
-  const lesson = lessons?.find((item) => item.id === id);
+  const lesson = lessons?.find((item) => item.id === lessonId);
 
   if (!lessons) return <p className="text-sm text-[var(--mut)]">Đang tải bài học...</p>;
   if (!lesson) {

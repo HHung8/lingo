@@ -4,6 +4,7 @@ import com.lingo.dto.Dto;
 import com.lingo.service.AdminContentService;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -39,7 +40,7 @@ public class AdminContentController {
 
     @PutMapping("/lessons/{lessonId}")
     public Dto.AdminLesson updateLesson(
-            @PathVariable long lessonId,
+            @PathVariable UUID lessonId,
             @Valid @RequestBody Dto.UpdateLessonRequest request) {
         return content.updateLesson(lessonId, request);
     }

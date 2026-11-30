@@ -11,12 +11,12 @@ import AdminLessons from "./pages/AdminLessons";
 import UnitLessons from "./pages/UnitLessons";
 import LanguageSelect from "./pages/LanguageSelect";
 import { getLanguagePreference } from "./languagePreference";
-import Vocabulary from "./pages/Vocabulary";
-import AdminVocabulary from "./pages/AdminVocabulary";
 import JlptLevelPath from "./pages/JlptLevelPath";
 import JlptCategoryPath from "./pages/JlptCategoryPath";
 import JlptContentLesson from "./pages/JlptContentLesson";
 import AdminJlptContent from "./pages/AdminJlptContent";
+import Vocabulary from "./pages/Vocabulary";
+import AdminVocabulary from "./pages/AdminVocabulary";
 
 export default function App() {
   return (

@@ -39,7 +39,7 @@ public class AuthService {
 
     private String normalizeEmail(String email) { return email.trim().toLowerCase(); }
     private Dto.AuthResponse response(UserRow user) {
-        return new Dto.AuthResponse(jwt.issue(user.id(), user.email(), user.role()),
+        return new Dto.AuthResponse(user.id(), jwt.issue(user.id(), user.email(), user.role()),
                 user.email(), user.displayName(), user.role());
     }
 

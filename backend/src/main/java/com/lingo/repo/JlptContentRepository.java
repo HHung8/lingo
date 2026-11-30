@@ -11,7 +11,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class JlptContentRepository {
     private static final RowMapper<Dto.JlptContentLesson> LESSON_MAPPER = (rs, n) -> new Dto.JlptContentLesson(
-            rs.getObject("public_id", UUID.class).toString(),
+            rs.getObject("id", UUID.class).toString(),
             rs.getString("jlpt_level"),
             rs.getString("category"),
             rs.getInt("lesson_number"),
@@ -27,7 +27,7 @@ public class JlptContentRepository {
 
     public List<Dto.JlptContentLesson> findByCategory(String language, String level, String category) {
         return db.sql("""
-                SELECT c.public_id, c.jlpt_level, c.category, c.lesson_number, c.title, c.content, c.audio_url
+                SELECT c.id, c.jlpt_level, c.category, c.lesson_number, c.title, c.content, c.audio_url
                 FROM jlpt_content_lessons c
                 JOIN languages l ON l.id = c.language_id
                 WHERE l.code = :language AND c.jlpt_level = :level AND c.category = :category
@@ -42,10 +42,10 @@ public class JlptContentRepository {
 
     public Optional<Dto.JlptContentLesson> findById(String language, UUID id) {
         return db.sql("""
-                SELECT c.public_id, c.jlpt_level, c.category, c.lesson_number, c.title, c.content, c.audio_url
+                SELECT c.id, c.jlpt_level, c.category, c.lesson_number, c.title, c.content, c.audio_url
                 FROM jlpt_content_lessons c
                 JOIN languages l ON l.id = c.language_id
-                WHERE l.code = :language AND c.public_id = :id
+                WHERE l.code = :language AND c.id = :id
                 """)
                 .param("language", language)
                 .param("id", id)
@@ -77,7 +77,7 @@ public class JlptContentRepository {
                     FROM jlpt_content_lessons c
                     JOIN languages l ON l.id = c.language_id
                     WHERE l.code = 'ja' AND c.jlpt_level = :level
-                      AND c.category = :category AND c.lesson_number = :lesson AND c.public_id <> :id
+                      AND c.category = :category AND c.lesson_number = :lesson AND c.id <> :id
                 )
                 """)
                 .param("level", level)
@@ -89,22 +89,22 @@ public class JlptContentRepository {
     }
 
     public Optional<Dto.JlptContentLesson> create(Dto.JlptContentRequest request, String audioUrl) {
-        UUID id = db.sql("""
+        UUID id = UUID.randomUUID();
+        db.sql("""
                 INSERT INTO jlpt_content_lessons(
-                    language_id, jlpt_level, category, lesson_number, title, content, audio_url
+                    id, language_id, jlpt_level, category, lesson_number, title, content, audio_url
                 )
-                SELECT id, 'N5', :category, :lesson, :title, :content, :audioUrl
+                SELECT :id, id, 'N5', :category, :lesson, :title, :content, :audioUrl
                 FROM languages
                 WHERE code = 'ja'
-                RETURNING public_id
                 """)
+                .param("id", id)
                 .param("category", request.category())
                 .param("lesson", request.lessonNumber())
                 .param("title", request.title().trim())
                 .param("content", request.content().trim())
                 .param("audioUrl", audioUrl)
-                .query(UUID.class)
-                .single();
+                .update();
         return findById("ja", id);
     }
 
@@ -113,7 +113,7 @@ public class JlptContentRepository {
                 UPDATE jlpt_content_lessons
                 SET category = :category, lesson_number = :lesson, title = :title,
                     content = :content, audio_url = :audioUrl
-                WHERE public_id = :id AND language_id = (SELECT id FROM languages WHERE code = 'ja')
+                WHERE id = :id AND language_id = (SELECT id FROM languages WHERE code = 'ja')
                 """)
                 .param("category", request.category())
                 .param("lesson", request.lessonNumber())
@@ -128,7 +128,7 @@ public class JlptContentRepository {
     public boolean delete(UUID id) {
         return db.sql("""
                 DELETE FROM jlpt_content_lessons
-                WHERE public_id = :id AND language_id = (SELECT id FROM languages WHERE code = 'ja')
+                WHERE id = :id AND language_id = (SELECT id FROM languages WHERE code = 'ja')
                 """)
                 .param("id", id)
                 .update() > 0;

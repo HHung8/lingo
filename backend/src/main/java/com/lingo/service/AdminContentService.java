@@ -3,6 +3,7 @@ package com.lingo.service;
 import com.lingo.dto.Dto;
 import com.lingo.repo.ContentRepository;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -23,7 +24,7 @@ public class AdminContentService {
         return content.createLesson(request.unitId(), request.title().trim(), request.content().trim())
                 .orElseThrow(() -> new AdminContentNotFoundException("Không tìm thấy chặng học"));
     }
-    public Dto.AdminLesson updateLesson(long id, Dto.UpdateLessonRequest request) {
+    public Dto.AdminLesson updateLesson(UUID id, Dto.UpdateLessonRequest request) {
         return content.updateLesson(id, request.title().trim(), request.content().trim())
                 .orElseThrow(() -> new AdminContentNotFoundException("Không tìm thấy bài học"));
     }

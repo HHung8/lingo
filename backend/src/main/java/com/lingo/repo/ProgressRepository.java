@@ -4,6 +4,7 @@ import com.lingo.dto.Dto;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -17,7 +18,7 @@ public class ProgressRepository {
         this.db = db;
     }
 
-    public void enroll(long userId, String lang) {
+    public void enroll(UUID userId, String lang) {
         db.sql("""
                 INSERT INTO user_languages(user_id, language_id)
                 SELECT :u, id FROM languages WHERE code = :l
@@ -25,21 +26,21 @@ public class ProgressRepository {
                 """).param("u", userId).param("l", lang).update();
     }
 
-    public long saveAttempt(long userId, long lessonId, int score, int total) {
+    public UUID saveAttempt(UUID userId, UUID lessonId, int score, int total) {
         return db.sql("INSERT INTO quiz_attempts(user_id, lesson_id, score, total) VALUES (:u, :ls, :s, :t) RETURNING id")
                 .param("u", userId).param("ls", lessonId).param("s", score).param("t", total)
-                .query(Long.class).single();
+                .query(UUID.class).single();
     }
 
     /** SM-2 rút gọn: nhớ thì giãn khoảng ôn, quên thì quay về đầu. */
-    public Optional<CardProgress> cardProgress(long userId, long cardId) {
+    public Optional<CardProgress> cardProgress(UUID userId, UUID cardId) {
         return db.sql("SELECT repetitions, ease, interval_days FROM user_card_progress WHERE user_id = :u AND card_id = :c")
                 .param("u", userId).param("c", cardId)
                 .query((rs, n) -> new CardProgress(rs.getInt("repetitions"), rs.getDouble("ease"), rs.getInt("interval_days")))
                 .optional();
     }
 
-    public void saveCardProgress(long userId, long cardId, CardProgress progress) {
+    public void saveCardProgress(UUID userId, UUID cardId, CardProgress progress) {
         db.sql("""
                 INSERT INTO user_card_progress(user_id, card_id, repetitions, ease, interval_days, due_at, last_reviewed_at)
                 VALUES (:u, :c, :rep, :ease, :iv, now() + (:iv * interval '1 day'), now())
@@ -52,12 +53,12 @@ public class ProgressRepository {
                 .update();
     }
 
-    public void logStudy(long userId, String lang, int minutes) {
+    public void logStudy(UUID userId, String lang, int minutes) {
         db.sql("INSERT INTO study_logs(user_id, language_id, minutes) SELECT :u, id, :m FROM languages WHERE code = :l")
                 .param("u", userId).param("m", minutes).param("l", lang).update();
     }
 
-    public List<LocalDate> studyDays(long userId, String lang) {
+    public List<LocalDate> studyDays(UUID userId, String lang) {
         return db.sql("""
                 SELECT DISTINCT sl.studied_on AS d
                 FROM study_logs sl JOIN languages l ON l.id = sl.language_id
@@ -68,7 +69,7 @@ public class ProgressRepository {
                 .query((rs, n) -> rs.getObject("d", LocalDate.class)).list();
     }
 
-    public int todayMinutes(long userId, String lang) {
+    public int todayMinutes(UUID userId, String lang) {
         return db.sql("""
                 SELECT COALESCE(SUM(sl.minutes), 0)
                 FROM study_logs sl JOIN languages l ON l.id = sl.language_id
@@ -77,7 +78,7 @@ public class ProgressRepository {
                 .param("u", userId).param("l", lang).query(Long.class).single().intValue();
     }
 
-    public Optional<Integer> dailyGoal(long userId, String lang) {
+    public Optional<Integer> dailyGoal(UUID userId, String lang) {
         return db.sql("""
                 SELECT ul.daily_goal_minutes
                 FROM user_languages ul JOIN languages l ON l.id = ul.language_id

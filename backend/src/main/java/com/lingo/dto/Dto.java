@@ -9,6 +9,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+import java.util.UUID;
 
 /** Tên trường khớp đúng với kiểu dữ liệu của frontend (frontend/src/types.ts). */
 public final class Dto {
@@ -16,11 +17,11 @@ public final class Dto {
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Unit(String j, String t, String s, String st, Integer p) {}
-    public record Card(long id, String front, String meaning, String reading, String ex, String tr) {}
+    public record Card(UUID id, String front, String meaning, String reading, String ex, String tr) {}
     public record Question(String q, List<String> a, int c, String e) {}
-    public record Lesson(long id, String title, String unit, String content) {}
+    public record Lesson(UUID id, String title, String unit, String content) {}
     public record VocabularyWord(
-            long id, String level, int lessonNumber, String word, String reading, String meaning, String example, String translation) {}
+            UUID id, String level, int lessonNumber, String word, String reading, String meaning, String example, String translation) {}
     public record VocabularyRequest(
             @Pattern(regexp = "N[1-5]") String level,
             @Min(1) int lessonNumber,
@@ -37,10 +38,10 @@ public final class Dto {
             @NotBlank @Size(max = 160) String title,
             @NotBlank @Size(max = 20000) String content,
             @Size(max = 2048) String audioUrl) {}
-    public record AdminUnit(long id, String title, String language) {}
-    public record AdminLesson(long id, long unitId, String title, String unit, String language, String content) {}
+    public record AdminUnit(UUID id, String title, String language) {}
+    public record AdminLesson(UUID id, UUID unitId, String title, String unit, String language, String content) {}
     public record CreateLessonRequest(
-            @NotNull Long unitId,
+            @NotNull UUID unitId,
             @NotBlank @Size(max = 160) String title,
             @NotBlank @Size(max = 20000) String content) {}
     public record UpdateLessonRequest(
@@ -52,9 +53,9 @@ public final class Dto {
             @NotBlank @Size(min = 8, max = 72) String password,
             @NotBlank @Size(max = 80) String displayName) {}
     public record LoginRequest(@NotBlank String email, @NotBlank String password) {}
-    public record AuthResponse(String token, String email, String displayName, String role) {}
+    public record AuthResponse(UUID id, String token, String email, String displayName, String role) {}
 
-    public record AttemptRequest(@NotNull Long lessonId, @Min(0) int score, @Min(1) int total) {}
+    public record AttemptRequest(@NotNull UUID lessonId, @Min(0) int score, @Min(1) int total) {}
     public record ReviewRequest(boolean known) {}
     public record StudyRequest(@NotBlank String lang, @Min(1) @Max(600) int minutes) {}
     public record Summary(int streakDays, int minutesToday, int dailyGoalMinutes) {}

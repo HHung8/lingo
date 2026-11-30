@@ -5,6 +5,7 @@ import com.lingo.repo.ContentRepository;
 import com.lingo.repo.ProgressRepository;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 /** Xử lý quy tắc nghiệp vụ liên quan đến tiến độ học. */
@@ -24,12 +25,12 @@ public class ProgressService {
         }
     }
 
-    public void enroll(long userId, String lang) {
+    public void enroll(UUID userId, String lang) {
         requireLanguage(lang);
         progress.enroll(userId, lang);
     }
 
-    public Dto.Summary summary(long userId, String lang) {
+    public Dto.Summary summary(UUID userId, String lang) {
         requireLanguage(lang);
         List<LocalDate> days = progress.studyDays(userId, lang);
         LocalDate today = LocalDate.now();
@@ -46,18 +47,18 @@ public class ProgressService {
                 progress.dailyGoal(userId, lang).orElse(20));
     }
 
-    public void logStudy(long userId, String lang, int minutes) {
+    public void logStudy(UUID userId, String lang, int minutes) {
         requireLanguage(lang);
         progress.logStudy(userId, lang, minutes);
     }
 
-    public long saveAttempt(long userId, long lessonId, int score, int total) {
+    public UUID saveAttempt(UUID userId, UUID lessonId, int score, int total) {
         if (score > total) throw new ProgressBadRequestException("Điểm không được lớn hơn tổng số câu");
         return progress.saveAttempt(userId, lessonId, score, total);
     }
 
     /** SM-2 rút gọn: nhớ thì giãn khoảng ôn, quên thì quay về đầu. */
-    public void reviewCard(long userId, long cardId, boolean known) {
+    public void reviewCard(UUID userId, UUID cardId, boolean known) {
         ProgressRepository.CardProgress current = progress.cardProgress(userId, cardId)
                 .orElse(new ProgressRepository.CardProgress(0, 2.5, 0));
         int repetitions;

@@ -26,6 +26,7 @@ interface StoredAccount {
 }
 
 interface AuthSession {
+  id?: string;
   token: string;
   email: string;
   displayName: string;
@@ -164,19 +165,19 @@ async function adminApiRequest<T>(
   return data;
 }
 
-function saveLocalAccount(email: string): Account {
+function saveLocalAccount(email: string, id = email): Account {
   const accounts = readAccounts();
   const existing = accounts.find((item) => item.email === email);
-  const user: StoredAccount = existing ?? {
-    id: email,
+  const user: StoredAccount = existing ? { ...existing, id } : {
+    id,
     email,
     salt: "",
     passwordHash: "",
     progress: {},
   };
-  if (!existing) {
-    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify([...accounts, user]));
-  }
+  localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(existing
+    ? accounts.map((item) => item.email === email ? user : item)
+    : [...accounts, user]));
   return toAccount(user);
 }
 
@@ -190,7 +191,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       if (authRaw) {
         const auth = JSON.parse(authRaw) as AuthSession;
         if (auth.email && auth.token) {
-          setAccount({ ...saveLocalAccount(auth.email), role: resolveRole(auth.token, auth.role) });
+          setAccount({ ...saveLocalAccount(auth.email, auth.id), role: resolveRole(auth.token, auth.role) });
           return;
         }
       }
@@ -210,14 +211,15 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const register = async (email: string, password: string) => {
     const normalizedEmail = email.trim().toLowerCase();
     const displayName = normalizedEmail.split("@")[0] || "Người học";
-    const result = await apiRequest<{ token: string; email: string; displayName: string; role: UserRole }>(
+    const result = await apiRequest<{ id: string; token: string; email: string; displayName: string; role: UserRole }>(
       "/api/auth/register",
       { email: normalizedEmail, password, displayName },
     );
     if (!result.token) throw new Error("API chưa trả token đăng nhập. Hãy deploy lại backend rồi thử lại.");
-    const user = saveLocalAccount(result.email);
+    const user = saveLocalAccount(result.email, result.id);
     const role = resolveRole(result.token, result.role);
     localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify({
+      id: result.id,
       token: result.token,
       email: result.email,
       displayName: result.displayName,
@@ -230,14 +232,15 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   const login = async (email: string, password: string) => {
     const normalizedEmail = email.trim().toLowerCase();
-    const result = await apiRequest<{ token: string; email: string; displayName: string; role: UserRole }>(
+    const result = await apiRequest<{ id: string; token: string; email: string; displayName: string; role: UserRole }>(
       "/api/auth/login",
       { email: normalizedEmail, password },
     );
     if (!result.token) throw new Error("API chưa trả token đăng nhập. Hãy deploy lại backend rồi thử lại.");
-    const user = saveLocalAccount(result.email);
+    const user = saveLocalAccount(result.email, result.id);
     const role = resolveRole(result.token, result.role);
     localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify({
+      id: result.id,
       token: result.token,
       email: result.email,
       displayName: result.displayName,

@@ -1,17 +1,17 @@
 export type Lang = "ja" | "en";
 
 /** Một thẻ từ: chữ Kanji (tiếng Nhật) hoặc từ vựng (tiếng Anh). */
-export interface Card { front: string; meaning: string; reading: string; ex: string; tr: string }
+export interface Card { id?: string; front: string; meaning: string; reading: string; ex: string; tr: string }
 export interface Unit { j: string; t: string; s: string; st: "done" | "now" | "lock"; p?: number }
 export interface Question { q: string; a: string[]; c: number; e: string }
-export interface Lesson { id: number; title: string; unit: string; content: string }
-export interface AdminUnit { id: number; title: string; language: Lang }
-export interface AdminLesson extends Lesson { unitId: number; language: Lang }
+export interface Lesson { id: string; title: string; unit: string; content: string }
+export interface AdminUnit { id: string; title: string; language: Lang }
+export interface AdminLesson extends Lesson { unitId: string; language: Lang }
 export type JlptLevel = "N1" | "N2" | "N3" | "N4" | "N5";
 export type JlptSectionCategory = "vocabulary" | "grammar" | "reading" | "listening" | "exercises";
 export type JlptContentCategory = Exclude<JlptSectionCategory, "vocabulary">;
 export interface VocabularyWord {
-  id: number;
+  id: string;
   level: JlptLevel;
   lessonNumber: number;
   word: string;

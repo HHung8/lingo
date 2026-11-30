@@ -19,7 +19,7 @@ export default function AdminVocabulary() {
     return Number.isSafeInteger(lesson) && lesson > 0 ? lesson : 1;
   });
   const [words, setWords] = useState<VocabularyWord[]>([]);
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [word, setWord] = useState("");
   const [reading, setReading] = useState("");
   const [meaning, setMeaning] = useState("");

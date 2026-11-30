@@ -14,7 +14,7 @@ export default function AdminLessons() {
   const [units, setUnits] = useState<AdminUnit[]>([]);
   const [lessons, setLessons] = useState<AdminLesson[]>([]);
   const [unitId, setUnitId] = useState("");
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [error, setError] = useState("");
@@ -74,7 +74,7 @@ export default function AdminLessons() {
       const saved = await adminRequest<AdminLesson>(
         editingId ? `lessons/${editingId}` : "lessons",
         editingId ? "PUT" : "POST",
-        wasEditing ? { title, content } : { unitId: Number(unitId), title, content },
+        wasEditing ? { title, content } : { unitId, title, content },
       );
       setLessons((current) => editingId
         ? current.map((lesson) => lesson.id === saved.id ? saved : lesson)

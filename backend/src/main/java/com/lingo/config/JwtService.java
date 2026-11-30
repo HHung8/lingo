@@ -5,6 +5,7 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.UUID;
 import javax.crypto.SecretKey;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -20,7 +21,7 @@ public class JwtService {
         this.ttlMillis = minutes * 60_000L;
     }
 
-    public String issue(long userId, String email, String role) {
+    public String issue(UUID userId, String email, String role) {
         Date now = new Date();
         return Jwts.builder()
                 .subject(String.valueOf(userId))

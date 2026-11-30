@@ -10,7 +10,7 @@ docker compose up -d          # PostgreSQL
 mvn spring-boot:run           # http://localhost:8080
 ```
 
-Flyway tạo schema (`V1__schema.sql`), nạp dữ liệu mẫu (`V2__seed.sql`), bổ sung nội dung bài học (`V3__lesson_content.sql`), bảng từ vựng (`V4__n5_vocabulary.sql`), các cấp JLPT cho từ vựng (`V5__vocabulary_jlpt_levels.sql`), Kanji (`V6__kanji_jlpt_levels.sql`), nội dung ngữ pháp, bài đọc, bài nghe, bài tập N5 (`V7__n5_learning_sections.sql`) và ID công khai dạng UUID (`V8__jlpt_content_public_ids.sql`).
+Flyway tạo schema (`V1__schema.sql`), nạp dữ liệu mẫu (`V2__seed.sql`), bổ sung nội dung bài học (`V3__lesson_content.sql`), bảng từ vựng (`V4__n5_vocabulary.sql`), các cấp JLPT cho từ vựng (`V5__vocabulary_jlpt_levels.sql`), Kanji (`V6__kanji_jlpt_levels.sql`), nội dung N5 (`V7__n5_learning_sections.sql`), ID UUID cho nội dung JLPT (`V8__jlpt_content_public_ids.sql`) và chuyển toàn bộ khóa chính/khóa ngoại sang UUID (`V9__uuid_primary_keys.sql`). Migration V9 giữ nguyên dữ liệu và liên kết; tài khoản cần đăng nhập lại vì JWT cũ chứa ID người dùng cũ.
 Biến môi trường: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` (>= 32 ký tự), `CORS_ORIGINS`.
 
 ## API
@@ -32,7 +32,7 @@ Biến môi trường: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` (>= 32 k
 | POST | `/api/quiz/attempts` | có | `{lessonId, score, total}` |
 | POST | `/api/cards/{id}/review` | có | `{known}`, cập nhật lịch ôn SRS |
 
-`{lang}` là `ja` hoặc `en`. Thêm ngôn ngữ mới: thêm một dòng vào `languages` và dữ liệu tương ứng bằng migration mới (ví dụ `V9__add_zh.sql`).
+`{lang}` là `ja` hoặc `en`. Các ID chính trong API được trả về dưới dạng UUID. Thêm ngôn ngữ mới: thêm một dòng vào `languages` và dữ liệu tương ứng bằng migration mới (ví dụ `V10__add_zh.sql`).
 
 Tài khoản có role `ADMIN` quản lý nội dung qua `GET /api/admin/units?lang=ja`,
 `GET /api/admin/lessons?lang=ja`, `POST /api/admin/lessons` và
@@ -57,5 +57,5 @@ src/main/java/com/lingo/
   controller/ AuthController, ContentController, ProgressController, JlptContentController
   dto/        Dto (kiểu dữ liệu vào/ra của API)
   exception/  ApiExceptionHandler
-src/main/resources/db/migration/   V1__schema.sql ... V8__jlpt_content_public_ids.sql
+src/main/resources/db/migration/   V1__schema.sql ... V9__uuid_primary_keys.sql
 ```

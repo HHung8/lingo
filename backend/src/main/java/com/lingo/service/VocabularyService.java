@@ -4,6 +4,7 @@ import com.lingo.dto.Dto;
 import com.lingo.repo.VocabularyRepository;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -48,13 +49,13 @@ public class VocabularyService {
         return vocabulary.create(request);
     }
 
-    public Optional<Dto.VocabularyWord> update(long id, Dto.VocabularyRequest request) {
+    public Optional<Dto.VocabularyWord> update(UUID id, Dto.VocabularyRequest request) {
         requireLevel(request.level());
         requireLessonNumber(request.lessonNumber());
         return vocabulary.update(id, request);
     }
 
-    public boolean delete(long id) {
+    public boolean delete(UUID id) {
         return vocabulary.delete(id);
     }
 

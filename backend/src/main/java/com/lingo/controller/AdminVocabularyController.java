@@ -5,6 +5,7 @@ import com.lingo.service.VocabularyService;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -45,14 +46,14 @@ public class AdminVocabularyController {
 
     @PutMapping("/{id}")
     public Dto.VocabularyWord update(
-            @PathVariable long id,
+            @PathVariable UUID id,
             @Valid @RequestBody Dto.VocabularyRequest request) {
         return vocabulary.update(id, request)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy từ vựng"));
     }
 
     @DeleteMapping("/{id}")
-    public Map<String, Boolean> delete(@PathVariable long id) {
+    public Map<String, Boolean> delete(@PathVariable UUID id) {
         if (!vocabulary.delete(id)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy từ vựng");
         }
