@@ -11,7 +11,9 @@ mvn spring-boot:run           # http://localhost:8080
 ```
 
 Flyway tạo schema (`V1__schema.sql`), nạp dữ liệu mẫu (`V2__seed.sql`), bổ sung nội dung bài học (`V3__lesson_content.sql`), bảng từ vựng (`V4__n5_vocabulary.sql`), các cấp JLPT cho từ vựng (`V5__vocabulary_jlpt_levels.sql`), Kanji (`V6__kanji_jlpt_levels.sql`), nội dung N5 (`V7__n5_learning_sections.sql`), ID UUID cho nội dung JLPT (`V8__jlpt_content_public_ids.sql`) và chuyển toàn bộ khóa chính/khóa ngoại sang UUID (`V9__uuid_primary_keys.sql`). Migration V9 giữ nguyên dữ liệu và liên kết; tài khoản cần đăng nhập lại vì JWT cũ chứa ID người dùng cũ.
-Biến môi trường: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` (>= 32 ký tự), `CORS_ORIGINS`.
+Biến môi trường: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` (>= 32 ký tự),
+`CORS_ORIGINS` (các origin chính xác, phân tách bằng dấu phẩy) và
+`CORS_ORIGIN_PATTERNS` (mặc định cho phép preview deployment của dự án Vercel `lingoo-learn`).
 
 ## API
 
