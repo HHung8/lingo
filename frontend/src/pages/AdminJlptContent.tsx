@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import Head from "../components/Head";
-import type { JlptContentCategory, JlptContentLesson } from "../types";
+import ExerciseEditor from "../components/ExerciseEditor";
+import type { ExerciseSet, JlptContentCategory, JlptContentLesson, JlptContentSummary } from "../types";
 import { useAccount } from "../auth/AccountContext";
 import { useLang } from "../useLang";
 
@@ -23,14 +24,16 @@ export default function AdminJlptContent() {
     const lesson = Number(searchParams.get("lesson"));
     return Number.isSafeInteger(lesson) && lesson > 0 ? lesson : 1;
   });
-  const [lessons, setLessons] = useState<JlptContentLesson[]>([]);
+  const [lessons, setLessons] = useState<JlptContentSummary[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [audioUrl, setAudioUrl] = useState("");
+  const [exerciseSet, setExerciseSet] = useState<ExerciseSet>({ sections: [] });
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
+  const [loadingEditId, setLoadingEditId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -38,7 +41,7 @@ export default function AdminJlptContent() {
     let active = true;
     setLoading(true);
     setError("");
-    adminRequest<JlptContentLesson[]>(`jlpt-content?category=${category}`)
+    adminRequest<JlptContentSummary[]>(`jlpt-content?category=${category}`)
       .then((result) => { if (active) setLessons(result); })
       .catch((reason: unknown) => {
         if (active) {
@@ -55,16 +58,26 @@ export default function AdminJlptContent() {
     setTitle("");
     setContent("");
     setAudioUrl("");
+    setExerciseSet({ sections: [] });
   };
 
-  const editLesson = (lesson: JlptContentLesson) => {
-    setEditingId(lesson.id);
-    setLessonNumber(lesson.lessonNumber);
-    setTitle(lesson.title);
-    setContent(lesson.content);
-    setAudioUrl(lesson.audioUrl);
+  const editLesson = async (summary: JlptContentSummary) => {
+    setLoadingEditId(summary.id);
     setError("");
     setNotice("");
+    try {
+      const lesson = await adminRequest<JlptContentLesson>(`jlpt-content/${summary.id}`);
+      setEditingId(lesson.id);
+      setLessonNumber(lesson.lessonNumber);
+      setTitle(lesson.title);
+      setContent(lesson.content);
+      setAudioUrl(lesson.audioUrl);
+      setExerciseSet(lesson.exerciseSet ?? { sections: [] });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Không tải được bài cần chỉnh sửa.");
+    } finally {
+      setLoadingEditId(null);
+    }
   };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -83,11 +96,20 @@ export default function AdminJlptContent() {
           title,
           content,
           audioUrl: category === "listening" ? audioUrl : "",
+          exerciseSet: category === "exercises" ? exerciseSet : { sections: [] },
         },
       );
+      const summary: JlptContentSummary = {
+        id: saved.id,
+        level: saved.level,
+        category: saved.category,
+        lessonNumber: saved.lessonNumber,
+        title: saved.title,
+        hasAudio: Boolean(saved.audioUrl),
+      };
       setLessons((current) => wasEditing
-        ? current.map((item) => item.id === saved.id ? saved : item)
-        : [...current, saved]);
+        ? current.map((item) => item.id === saved.id ? summary : item)
+        : [...current, summary]);
       resetForm();
       setNotice(wasEditing ? "Đã cập nhật bài học." : "Đã thêm bài học.");
     } catch (reason) {
@@ -97,7 +119,7 @@ export default function AdminJlptContent() {
     }
   };
 
-  const removeLesson = async (lesson: JlptContentLesson) => {
+  const removeLesson = async (lesson: JlptContentSummary) => {
     if (!window.confirm(`Xóa bài ${lesson.lessonNumber}: ${lesson.title}?`)) return;
     setError("");
     setNotice("");
@@ -139,7 +161,7 @@ export default function AdminJlptContent() {
             key={item.category}
             type="button"
             aria-pressed={category === item.category}
-            disabled={saving}
+            disabled={saving || loadingEditId !== null}
             onClick={() => {
               setCategory(item.category);
               setSearchParams({ category: item.category, lesson: "1" }, { replace: true });
@@ -167,7 +189,7 @@ export default function AdminJlptContent() {
             min={1}
             max={2147483647}
             value={lessonNumber}
-            disabled={saving}
+            disabled={saving || loadingEditId !== null}
             onChange={(event) => {
               setLessonNumber(event.currentTarget.valueAsNumber || 1);
               resetForm();
@@ -180,7 +202,7 @@ export default function AdminJlptContent() {
             key={lesson}
             type="button"
             aria-pressed={lessonNumber === lesson}
-            disabled={saving}
+            disabled={saving || loadingEditId !== null}
             onClick={() => {
               setLessonNumber(lesson);
               setSearchParams({ category, lesson: String(lesson) }, { replace: true });
@@ -228,17 +250,26 @@ export default function AdminJlptContent() {
             />
           </label>
         )}
+        {category === "exercises" && (
+          <ExerciseEditor value={exerciseSet} onChange={setExerciseSet} disabled={saving} />
+        )}
         <label className="grid gap-1 text-sm font-semibold">
-          {category === "exercises" ? "Nội dung bài tập" : category === "listening" ? "Transcript / hướng dẫn" : "Nội dung"}
+          {category === "exercises" ? "Hướng dẫn / nội dung bổ sung (không bắt buộc)" : category === "listening" ? "Transcript / hướng dẫn" : "Nội dung"}
           <textarea
-            required
+            required={category !== "exercises"}
             maxLength={20000}
             rows={10}
             value={content}
             onChange={(event) => setContent(event.target.value)}
             className="rounded-lg border border-[var(--line)] bg-[var(--bg)] p-3 leading-6"
           />
-          <span className="font-normal text-[var(--mut)]">Tối đa 20.000 ký tự.</span>
+          <span className="font-normal text-[var(--mut)]">
+            {category === "exercises"
+              ? "Không bắt buộc nếu đã thêm câu hỏi có cấu trúc ở phía trên. Nội dung cũ dạng văn bản vẫn được giữ để tương thích."
+              : category === "grammar"
+                ? "Tối đa 20.000 ký tự. Dùng các nhãn Ý nghĩa:, Dùng để:, Cấu trúc:, Ví dụ: và Lưu ý: để nội dung được trình bày thành các khối màu."
+              : "Tối đa 20.000 ký tự."}
+          </span>
         </label>
         <div className="flex flex-wrap gap-3">
           <button
@@ -264,11 +295,11 @@ export default function AdminJlptContent() {
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--card)] p-3">
             <div className="min-w-0">
               <b className="block truncate">{selectedLesson.title}</b>
-              {selectedLesson.audioUrl && <span className="text-sm text-[var(--mut)]">Đã có URL audio</span>}
+              {selectedLesson.hasAudio && <span className="text-sm text-[var(--mut)]">Đã có URL audio</span>}
             </div>
             <div className="flex shrink-0 gap-2">
-              <button type="button" disabled={saving} onClick={() => editLesson(selectedLesson)} className="min-h-10 cursor-pointer rounded-lg border border-[var(--line)] px-3 text-sm font-bold hover:border-[var(--acc)] disabled:opacity-50">Sửa</button>
-              <button type="button" disabled={saving} onClick={() => removeLesson(selectedLesson)} className="min-h-10 cursor-pointer rounded-lg border border-[var(--line)] px-3 text-sm font-bold text-[var(--bad)] hover:border-[var(--bad)] disabled:opacity-50">Xóa</button>
+              <button type="button" disabled={saving || loadingEditId !== null} onClick={() => editLesson(selectedLesson)} className="min-h-10 cursor-pointer rounded-lg border border-[var(--line)] px-3 text-sm font-bold hover:border-[var(--acc)] disabled:opacity-50">{loadingEditId === selectedLesson.id ? "Đang tải..." : "Sửa"}</button>
+              <button type="button" disabled={saving || loadingEditId !== null} onClick={() => removeLesson(selectedLesson)} className="min-h-10 cursor-pointer rounded-lg border border-[var(--line)] px-3 text-sm font-bold text-[var(--bad)] hover:border-[var(--bad)] disabled:opacity-50">Xóa</button>
             </div>
           </div>
         )}

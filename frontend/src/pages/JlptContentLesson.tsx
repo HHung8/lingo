@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
+import ExerciseRunner from "../components/ExerciseRunner";
 import Head from "../components/Head";
+import GrammarContent from "../components/GrammarContent";
 import { api } from "../api/client";
 import type { JlptContentCategory, JlptContentLesson } from "../types";
 import { useAccount } from "../auth/AccountContext";
@@ -79,8 +81,34 @@ export default function JlptContentLesson() {
               Trình duyệt của bạn không hỗ trợ phát audio.
             </audio>
           )}
-          <article className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 leading-7 whitespace-pre-wrap sm:p-6">
-            {lesson.content}
+          <article className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 leading-7 sm:p-6">
+            {category.category === "grammar" ? (
+              <GrammarContent content={lesson.content} />
+            ) : category.category === "exercises" ? (
+              lesson.exerciseSet?.sections?.length ? (
+                <div className="grid gap-5">
+                  {lesson.content && <p className="whitespace-pre-wrap text-[var(--mut)]">{lesson.content}</p>}
+                  <ExerciseRunner exerciseSet={lesson.exerciseSet} />
+                </div>
+              ) : (
+                <div className="grid gap-4">
+                  {lesson.content && <p className="whitespace-pre-wrap text-[var(--mut)]">{lesson.content}</p>}
+                  <div className="rounded-xl border border-[var(--line)] bg-[var(--bg)] p-4 text-sm">
+                    <p className="font-bold">Bài này chưa có câu hỏi tương tác.</p>
+                    <p className="mt-1 text-[var(--mut)]">
+                      Nội dung phía trên chỉ là văn bản; chưa có dạng bài và đáp án để hiển thị.
+                    </p>
+                    {account?.role === "ADMIN" && (
+                      <Link to={adminPath} className="mt-2 inline-block font-bold text-[var(--acc)]">
+                        Mở quản lý để thêm câu hỏi
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              )
+            ) : (
+              <div className="whitespace-pre-wrap">{lesson.content || "Bài học chưa có nội dung."}</div>
+            )}
           </article>
         </>
       )}

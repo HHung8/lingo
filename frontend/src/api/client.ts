@@ -3,6 +3,7 @@ import type {
   Card,
   JlptContentCategory,
   JlptContentLesson,
+  JlptContentSummary,
   JlptLevel,
   Lang,
   Lesson,
@@ -49,7 +50,7 @@ export const api = {
       `/api/${l}/vocabulary?level=${encodeURIComponent(level)}${lesson === undefined ? "" : `&lesson=${lesson}`}`,
     ),
   getJlptContentLessons: (l: Lang, category: JlptContentCategory) =>
-    getRequired<JlptContentLesson[]>(
+    getRequired<JlptContentSummary[]>(
       `/api/${l}/jlpt/lessons?level=N5&category=${encodeURIComponent(category)}`,
     ),
   getJlptContentLesson: (l: Lang, id: string) =>

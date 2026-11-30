@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import Head from "../components/Head";
 import { api } from "../api/client";
-import type { JlptContentCategory, JlptContentLesson, JlptSectionCategory, VocabularyWord } from "../types";
+import type { JlptContentCategory, JlptContentSummary, JlptSectionCategory, VocabularyWord } from "../types";
 import { useAccount } from "../auth/AccountContext";
 import { useLang } from "../useLang";
 
@@ -21,7 +21,7 @@ export default function JlptCategoryPath() {
   const { account } = useAccount();
   const category = SECTIONS.find((item) => item.category === categoryParam)?.category;
   const [words, setWords] = useState<VocabularyWord[]>([]);
-  const [lessons, setLessons] = useState<JlptContentLesson[]>([]);
+  const [lessons, setLessons] = useState<JlptContentSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 

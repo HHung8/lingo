@@ -28,6 +28,34 @@ export interface JlptContentLesson {
   title: string;
   content: string;
   audioUrl: string;
+  exerciseSet: ExerciseSet;
+}
+export interface JlptContentSummary {
+  id: string;
+  level: JlptLevel;
+  category: JlptContentCategory;
+  lessonNumber: number;
+  title: string;
+  hasAudio: boolean;
+}
+export type ExerciseKind = "multipleChoice" | "fillBlank" | "sentenceOrder" | "translation" | "reading";
+export interface ExerciseQuestion {
+  prompt: string;
+  options: string[];
+  answerIndex: number;
+  answer: string;
+  acceptedAnswers: string[];
+  tokens: string[];
+  explanation: string;
+}
+export interface ExerciseSection {
+  kind: ExerciseKind;
+  title: string;
+  passage: string;
+  questions: ExerciseQuestion[];
+}
+export interface ExerciseSet {
+  sections: ExerciseSection[];
 }
 
 export interface LangMeta {

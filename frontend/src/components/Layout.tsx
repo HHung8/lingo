@@ -95,8 +95,8 @@ export default function Layout() {
 
   return (
     <div data-lang={meta.code} className="min-h-screen bg-[var(--bg)] font-[var(--font-body)] text-[var(--ink)]">
-      <div className="grid min-h-screen grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)]">
-        <nav className="sticky top-0 hidden h-screen flex-col gap-1 border-r border-[var(--line)] px-5 py-7 md:flex" aria-label="Điều hướng chính">
+      <div className="grid min-h-screen grid-cols-1 md:grid-cols-[240px_minmax(0,1fr)] lg:grid-cols-[260px_minmax(0,1fr)]">
+        <nav className="sticky top-0 hidden h-screen flex-col gap-1 border-r border-[var(--line)] px-5 py-8 lg:px-6 md:flex" aria-label="Điều hướng chính">
           <div className="mb-6 flex items-center gap-2.5 text-lg font-bold">
             <span className="grid h-10 w-10 place-items-center rounded-full bg-[var(--acc)] font-[var(--disp)] text-xl text-[var(--onacc)]" aria-hidden="true">{meta.logo}</span>
             Lingo
@@ -105,7 +105,7 @@ export default function Layout() {
           <Tabs meta={meta} />
           {accountTab}
         </nav>
-        <main id="view" className="w-full max-w-[880px] px-4 pt-6 pb-28 sm:px-6 md:px-10 md:pt-9 md:pb-14">
+        <main id="view" className="mx-auto w-full max-w-[1120px] px-4 pt-6 pb-28 sm:px-6 md:px-10 md:pt-9 md:pb-14 lg:px-12 xl:px-14">
           <div className="mb-5 md:hidden"><LangSwitch meta={meta} section={section} /></div>
           {error && (
             <div className="mb-4 flex items-center justify-between gap-3 rounded-xl bg-[var(--badbg)] px-4 py-2.5 text-sm text-[var(--bad)]" role="alert">
@@ -119,7 +119,9 @@ export default function Layout() {
               </button>
             </div>
           )}
-          <Outlet key={meta.code} />
+          <div key={pathname} className="page-transition">
+            <Outlet key={meta.code} />
+          </div>
         </main>
       </div>
       <nav
