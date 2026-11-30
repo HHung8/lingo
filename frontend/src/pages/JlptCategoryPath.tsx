@@ -1,0 +1,132 @@
+import { useEffect, useState } from "react";
+import { Link, Navigate, useParams } from "react-router-dom";
+import Head from "../components/Head";
+import { api } from "../api/client";
+import type { JlptContentCategory, JlptContentLesson, JlptSectionCategory, VocabularyWord } from "../types";
+import { useAccount } from "../auth/AccountContext";
+import { useLang } from "../useLang";
+
+const N5_LESSONS = Array.from({ length: 25 }, (_, index) => index + 1);
+const SECTIONS: { category: JlptSectionCategory; title: string }[] = [
+  { category: "vocabulary", title: "Từ vựng" },
+  { category: "grammar", title: "Ngữ pháp" },
+  { category: "reading", title: "Bài đọc" },
+  { category: "listening", title: "Bài nghe" },
+  { category: "exercises", title: "Bài tập" },
+];
+
+export default function JlptCategoryPath() {
+  const { level: levelParam, category: categoryParam } = useParams();
+  const meta = useLang();
+  const { account } = useAccount();
+  const category = SECTIONS.find((item) => item.category === categoryParam)?.category;
+  const [words, setWords] = useState<VocabularyWord[]>([]);
+  const [lessons, setLessons] = useState<JlptContentLesson[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (meta.code !== "ja" || levelParam !== "N5" || !category) return;
+    let active = true;
+    setLoading(true);
+    setError("");
+    const request = category === "vocabulary"
+      ? api.getVocabulary(meta.code, "N5").then((result) => {
+        if (active) setWords(result);
+      })
+      : api.getJlptContentLessons(meta.code, category).then((result) => {
+        if (active) setLessons(result);
+      });
+    request.catch((reason: unknown) => {
+      if (!active) return;
+      setWords([]);
+      setLessons([]);
+      setError(reason instanceof Error ? reason.message : "Không tải được danh sách bài học.");
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, [category, levelParam, meta.code]);
+
+  if (meta.code !== "ja") return <Navigate to={`/${meta.code}/path`} replace />;
+  if (levelParam !== "N5" || !category) return <Navigate to="/ja/path/jlpt/N5" replace />;
+
+  const section = SECTIONS.find((item) => item.category === category);
+  const wordCounts = new Map<number, number>();
+  for (const word of words) {
+    wordCounts.set(word.lessonNumber, (wordCounts.get(word.lessonNumber) ?? 0) + 1);
+  }
+  const vocabularyLessons = [...new Set([...N5_LESSONS, ...wordCounts.keys()])].sort((a, b) => a - b);
+  const nextVocabularyLesson = N5_LESSONS.find((lesson) => !wordCounts.has(lesson)) ?? 26;
+  const hasItems = category === "vocabulary" ? vocabularyLessons.length > 0 : lessons.length > 0;
+  const adminLink = category === "vocabulary"
+    ? `/ja/admin/vocabulary?level=N5&lesson=${nextVocabularyLesson}`
+    : `/ja/admin/jlpt-content?category=${category}&lesson=1`;
+
+  return (
+    <>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <Link to="/ja/path/jlpt/N5" className="font-bold text-[var(--acc)]">← Lộ trình JLPT N5</Link>
+        {account?.role === "ADMIN" && (
+          <Link to={adminLink} className="font-bold text-[var(--acc)]">Quản lý {section?.title.toLowerCase()}</Link>
+        )}
+      </div>
+      <Head
+        title={`JLPT N5 · ${section?.title}`}
+        sub={`Danh sách bài học ${section?.title.toLowerCase()} riêng cho cấp độ N5.`}
+      />
+
+      {error ? (
+        <p className="rounded-xl bg-[var(--badbg)] p-4 text-sm text-[var(--bad)]" role="alert">{error}</p>
+      ) : loading ? (
+        <p className="text-sm text-[var(--mut)]">Đang tải danh sách bài học...</p>
+      ) : !hasItems ? (
+        <div className="rounded-xl bg-[var(--bg)] p-4 text-sm text-[var(--mut)]">
+          <p>Mục này chưa có bài học.</p>
+          {account?.role === "ADMIN" && (
+            <Link to={adminLink} className="mt-2 inline-block font-bold text-[var(--acc)]">
+              Tạo bài đầu tiên
+            </Link>
+          )}
+        </div>
+      ) : category === "vocabulary" ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {vocabularyLessons.map((lesson) => {
+            const count = wordCounts.get(lesson) ?? 0;
+            return (
+              <Link
+                key={lesson}
+                to={`/ja/path/jlpt/N5/lesson/${lesson}`}
+                className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 text-inherit no-underline transition-colors hover:border-[var(--acc)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--acc)]"
+              >
+                <div>
+                  <b className="text-base">Bài {lesson}</b>
+                  <p className="mt-1 text-sm text-[var(--mut)]">
+                    {count === 0 ? "Chưa có từ vựng" : `${count} từ vựng`}
+                  </p>
+                </div>
+                <span className="text-lg font-bold text-[var(--acc)]" aria-hidden="true">→</span>
+              </Link>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {lessons.map((lesson) => (
+            <Link
+              key={lesson.id}
+              to={`/ja/path/jlpt/N5/section/${category}/lesson/${lesson.id}`}
+              className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 text-inherit no-underline transition-colors hover:border-[var(--acc)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--acc)]"
+            >
+              <div>
+                <b className="text-base">Bài {lesson.lessonNumber} · {lesson.title}</b>
+                <p className="mt-1 text-sm text-[var(--mut)]">{section?.title}</p>
+              </div>
+              <span className="text-lg font-bold text-[var(--acc)]" aria-hidden="true">→</span>
+            </Link>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}

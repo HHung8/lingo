@@ -28,7 +28,10 @@ public class SecurityConfig {
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a
                 .requestMatchers("/api/auth/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/*/units", "/api/*/cards", "/api/*/quiz", "/api/*/lessons").permitAll()
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/*/units", "/api/*/cards", "/api/*/quiz",
+                        "/api/*/lessons", "/api/*/lessons/**", "/api/*/vocabulary",
+                        "/api/*/jlpt/lessons", "/api/*/jlpt/lessons/**").permitAll()
                 .anyRequest().authenticated())
             .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);

@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { getMeta, LANG_LIST } from "../data/content";
 import type { LangMeta } from "../types";
 import { useAccount } from "../auth/AccountContext";
+import { getLanguagePreference, setLanguagePreference } from "../languagePreference";
 
 const navItemClass = (isActive: boolean) => `flex min-h-14 flex-1 flex-col items-center justify-center gap-0 rounded-lg px-1 text-xs font-medium text-[var(--mut)] transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--acc)] md:min-h-12 md:flex-none md:flex-row md:justify-start md:gap-3 md:rounded-xl md:px-3 md:text-base ${
   isActive
@@ -17,6 +18,17 @@ function LangSwitch({ meta, section }: { meta: LangMeta; section: string }) {
         <Link
           key={l.code}
           to={`/${l.code}${section}`}
+          onClick={(event) => {
+            if (l.code === meta.code) {
+              event.preventDefault();
+              return;
+            }
+            if (!window.confirm(`Bạn đang học ${meta.native}. Bạn có chắc muốn chuyển sang ${l.native} không?`)) {
+              event.preventDefault();
+              return;
+            }
+            setLanguagePreference(l.code);
+          }}
           aria-current={l.code === meta.code ? "true" : undefined}
           className={`flex min-h-10 flex-1 items-center justify-center rounded-lg px-2 text-sm font-bold no-underline transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--acc)] ${
             l.code === meta.code
@@ -67,6 +79,9 @@ export default function Layout() {
   }, [pathname]);
 
   if (!meta) return <Navigate to="/ja" replace />;
+  const languagePreference = getLanguagePreference();
+  if (!languagePreference) return <Navigate to="/" replace />;
+  if (languagePreference !== meta.code) return <Navigate to={`/${languagePreference}`} replace />;
   const section = pathname.replace(`/${meta.code}`, "");
   const accountTab = (
     <NavLink

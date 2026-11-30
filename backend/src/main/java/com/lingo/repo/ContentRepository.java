@@ -3,11 +3,22 @@ package com.lingo.repo;
 import com.lingo.dto.Dto;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class ContentRepository {
+    private static final RowMapper<Dto.Card> CARD_MAPPER = (rs, n) -> new Dto.Card(
+            rs.getLong("id"),
+            rs.getString("front"),
+            rs.getString("meaning"),
+            rs.getString("reading"),
+            rs.getString("example"),
+            rs.getString("translation"));
+
     private final JdbcClient db;
 
     public ContentRepository(JdbcClient db) {
@@ -50,21 +61,120 @@ public class ContentRepository {
                 ORDER BY c.position
                 """)
                 .param("lang", lang)
-                .query((rs, n) -> new Dto.Card(rs.getLong("id"), rs.getString("front"), rs.getString("meaning"),
-                        rs.getString("reading"), rs.getString("example"), rs.getString("translation")))
+                .query(CARD_MAPPER)
+                .list();
+    }
+
+    public List<Dto.Card> cards(String lang, String level) {
+        return db.sql("""
+                SELECT c.id, c.front, c.meaning, c.reading, c.example, c.translation
+                FROM cards c JOIN languages l ON l.id = c.language_id
+                WHERE l.code = :lang AND c.jlpt_level = :level
+                ORDER BY c.position
+                """)
+                .param("lang", lang)
+                .param("level", level)
+                .query(CARD_MAPPER)
                 .list();
     }
 
     public List<Dto.Lesson> lessons(String lang) {
         return db.sql("""
-                SELECT ls.id, ls.title, u.title AS unit
+                SELECT ls.id, ls.title, u.title AS unit, ls.content
                 FROM lessons ls JOIN units u ON u.id = ls.unit_id JOIN languages l ON l.id = u.language_id
                 WHERE l.code = :lang
                 ORDER BY u.position, ls.position
                 """)
                 .param("lang", lang)
-                .query((rs, n) -> new Dto.Lesson(rs.getLong("id"), rs.getString("title"), rs.getString("unit")))
+                .query((rs, n) -> new Dto.Lesson(rs.getLong("id"), rs.getString("title"), rs.getString("unit"),
+                        rs.getString("content")))
                 .list();
+    }
+
+    public Optional<Dto.Lesson> lesson(String lang, long lessonId) {
+        return db.sql("""
+                SELECT ls.id, ls.title, u.title AS unit, ls.content
+                FROM lessons ls JOIN units u ON u.id = ls.unit_id JOIN languages l ON l.id = u.language_id
+                WHERE l.code = :lang AND ls.id = :id
+                """)
+                .param("lang", lang).param("id", lessonId)
+                .query((rs, n) -> new Dto.Lesson(rs.getLong("id"), rs.getString("title"), rs.getString("unit"),
+                        rs.getString("content")))
+                .optional();
+    }
+
+    public List<Dto.AdminUnit> adminUnits(String lang) {
+        return db.sql("""
+                SELECT u.id, u.title, l.code AS language
+                FROM units u JOIN languages l ON l.id = u.language_id
+                WHERE l.code = :lang
+                ORDER BY u.position
+                """)
+                .param("lang", lang)
+                .query((rs, n) -> new Dto.AdminUnit(rs.getLong("id"), rs.getString("title"), rs.getString("language")))
+                .list();
+    }
+
+    public List<Dto.AdminLesson> adminLessons(String lang) {
+        return db.sql("""
+                SELECT ls.id, ls.unit_id, ls.title, u.title AS unit, l.code AS language, ls.content
+                FROM lessons ls JOIN units u ON u.id = ls.unit_id JOIN languages l ON l.id = u.language_id
+                WHERE l.code = :lang
+                ORDER BY u.position, ls.position
+                """)
+                .param("lang", lang)
+                .query((rs, n) -> new Dto.AdminLesson(rs.getLong("id"), rs.getLong("unit_id"),
+                        rs.getString("title"), rs.getString("unit"), rs.getString("language"),
+                        rs.getString("content")))
+                .list();
+    }
+
+    @Transactional
+    public Optional<Dto.AdminLesson> createLesson(long requestedUnitId, String title, String content) {
+        Optional<Long> unitId = db.sql("SELECT id FROM units WHERE id = :id FOR UPDATE")
+                .param("id", requestedUnitId)
+                .query(Long.class)
+                .optional();
+        if (unitId.isEmpty()) return Optional.empty();
+
+        int position = db.sql("SELECT COALESCE(MAX(position), 0) + 1 FROM lessons WHERE unit_id = :id")
+                .param("id", unitId.get())
+                .query(Integer.class)
+                .single();
+        long id = db.sql("""
+                INSERT INTO lessons(unit_id, position, title, content)
+                VALUES (:unitId, :position, :title, :content)
+                RETURNING id
+                """)
+                .param("unitId", unitId.get())
+                .param("position", position)
+                .param("title", title)
+                .param("content", content)
+                .query(Long.class)
+                .single();
+        return adminLesson(id);
+    }
+
+    public Optional<Dto.AdminLesson> updateLesson(long id, String title, String content) {
+        int updated = db.sql("UPDATE lessons SET title = :title, content = :content WHERE id = :id")
+                .param("title", title)
+                .param("content", content)
+                .param("id", id)
+                .update();
+        return updated == 0 ? Optional.empty() : adminLesson(id);
+    }
+
+    private Optional<Dto.AdminLesson> adminLesson(long id) {
+        return db.sql("""
+                SELECT ls.id, ls.unit_id, ls.title, u.title AS unit, l.code AS language, ls.content
+                FROM lessons ls JOIN units u ON u.id = ls.unit_id JOIN languages l ON l.id = u.language_id
+                WHERE ls.id = :id
+                """)
+                .param("id", id)
+                .query((rs, n) -> new Dto.AdminLesson(rs.getLong("id"), rs.getLong("unit_id"),
+                        rs.getString("title"), rs.getString("unit"), rs.getString("language"),
+                        rs.getString("content")))
+                .optional();
     }
 
     private record QRow(long id, String prompt, String explanation) {}

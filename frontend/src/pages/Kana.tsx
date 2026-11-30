@@ -13,7 +13,6 @@ const kana = (hiragana: string, katakana: string, romaji: string): KanaEntry => 
 });
 
 const BASIC_ROWS: KanaRow[] = [
-  { label: "Nguyên âm", stackedLabel: true, entries: [kana("あ", "ア", "a"), kana("い", "イ", "i"), kana("う", "ウ", "u"), kana("え", "エ", "e"), kana("お", "オ", "o")] },
   { label: "K", entries: [kana("か", "カ", "ka"), kana("き", "キ", "ki"), kana("く", "ク", "ku"), kana("け", "ケ", "ke"), kana("こ", "コ", "ko")] },
   { label: "S", entries: [kana("さ", "サ", "sa"), kana("し", "シ", "shi"), kana("す", "ス", "su"), kana("せ", "セ", "se"), kana("そ", "ソ", "so")] },
   { label: "T", entries: [kana("た", "タ", "ta"), kana("ち", "チ", "chi"), kana("つ", "ツ", "tsu"), kana("て", "テ", "te"), kana("と", "ト", "to")] },
@@ -165,7 +164,7 @@ export default function Kana() {
         sub="Chọn một chữ để xem cách đọc. Học theo từng hàng từ trái sang phải."
       />
       <section className="mb-6 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5">
-        <h2 className="mb-4 text-lg font-bold">46 chữ cơ bản</h2>
+        <h2 className="mb-4 text-lg font-bold">41 chữ cơ bản</h2>
         <KanaGrid rows={BASIC_ROWS} script={script} selected={selected} onSelect={selectKana} />
       </section>
 

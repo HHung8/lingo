@@ -29,6 +29,21 @@ và số thẻ đã ôn/đã nhớ được lưu cục bộ trong trình duyệt
 các thiết bị và sẽ mất nếu xóa dữ liệu trang web. Đây là chế độ lưu cục bộ để dùng
 khi chưa có backend, không phải hệ thống xác thực production.
 
+Để cấp quyền quản trị bài học, trước hết tạo tài khoản bình thường, sau đó chạy câu lệnh
+này trong SQL console của PostgreSQL trên Render (thay email bằng email tài khoản):
+
+```sql
+UPDATE users SET role = 'ADMIN' WHERE email = 'admin@example.com';
+```
+
+Đăng xuất rồi đăng nhập lại để nhận quyền mới. Trang quản trị cho phép tạo/chỉnh sửa bài
+học và tự nhập từ vựng JLPT N5–N1 với số bài linh hoạt; API cũng kiểm tra quyền `ADMIN` ở backend.
+Người học chọn cấp độ từ mục **Lộ trình** (`/ja/path`), sau đó chọn bài. Kanji được
+chia theo cấp độ tại mục **Kanji** (`/ja/cards`); quản trị từ vựng tại
+`/ja/admin/vocabulary`. Trong lộ trình JLPT N5, từ vựng, ngữ pháp, bài đọc, bài nghe
+và bài tập được tách thành các mục riêng. ADMIN quản lý bốn mục nội dung (không gồm từ vựng)
+tại `/ja/admin/jlpt-content`; bài nghe có thể thêm URL audio, còn bài tập là nội dung văn bản.
+
 ## Thêm ngôn ngữ
 
 1. Thêm mã vào `Lang` trong `src/types.ts`.
@@ -55,5 +70,5 @@ Hãy deploy `backend/` lên Render dưới dạng **Web Service** (Dockerfile), 
 - Trên Vercel: đặt `VITE_API_URL=https://<your-render-service>.onrender.com` (URL Web Service,
   không phải URL database, không thêm `/api`) rồi redeploy để biến môi trường được build vào frontend.
 
-Để chạy local, có thể bỏ trống `VITE_API_URL`: đăng nhập sẽ dùng `http://localhost:8080`
-trong development; API nội dung sẽ dùng dữ liệu mẫu.
+Để chạy local, có thể bỏ trống `VITE_API_URL`: frontend sẽ thử dùng backend tại
+`http://localhost:8080` trong development; nếu backend chưa chạy, API nội dung sẽ dùng dữ liệu mẫu.

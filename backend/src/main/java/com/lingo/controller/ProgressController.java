@@ -1,8 +1,7 @@
 package com.lingo.controller;
 
 import com.lingo.dto.Dto;
-import com.lingo.repo.ContentRepository;
-import com.lingo.repo.ProgressRepository;
+import com.lingo.service.ProgressService;
 import jakarta.validation.Valid;
 import java.util.Map;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -22,42 +21,36 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/api")
 public class ProgressController {
-    private final ProgressRepository progress;
-    private final ContentRepository content;
+    private final ProgressService progress;
 
-    public ProgressController(ProgressRepository progress, ContentRepository content) {
+    public ProgressController(ProgressService progress) {
         this.progress = progress;
-        this.content = content;
     }
 
     @PostMapping("/me/languages/{lang}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void enroll(@AuthenticationPrincipal Long userId, @PathVariable String lang) {
-        requireLanguage(lang);
-        progress.enroll(userId, lang);
+        execute(() -> progress.enroll(userId, lang));
     }
 
     @GetMapping("/me/summary")
     public Dto.Summary summary(@AuthenticationPrincipal Long userId, @RequestParam String lang) {
-        requireLanguage(lang);
-        return progress.summary(userId, lang);
+        return call(() -> progress.summary(userId, lang));
     }
 
     @PostMapping("/me/study")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void study(@AuthenticationPrincipal Long userId, @Valid @RequestBody Dto.StudyRequest req) {
-        requireLanguage(req.lang());
-        progress.logStudy(userId, req.lang(), req.minutes());
+        execute(() -> progress.logStudy(userId, req.lang(), req.minutes()));
     }
 
     @PostMapping("/quiz/attempts")
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, Long> attempt(@AuthenticationPrincipal Long userId, @Valid @RequestBody Dto.AttemptRequest req) {
-        if (req.score() > req.total()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Điểm không được lớn hơn tổng số câu");
-        }
         try {
             return Map.of("id", progress.saveAttempt(userId, req.lessonId(), req.score(), req.total()));
+        } catch (ProgressService.ProgressBadRequestException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         } catch (DataIntegrityViolationException e) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không có bài học này");
         }
@@ -74,9 +67,19 @@ public class ProgressController {
         }
     }
 
-    private void requireLanguage(String lang) {
-        if (!content.languageExists(lang)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không có ngôn ngữ: " + lang);
+    private void execute(Runnable action) {
+        try {
+            action.run();
+        } catch (ProgressService.ProgressNotFoundException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getMessage());
+        }
+    }
+
+    private <T> T call(java.util.function.Supplier<T> action) {
+        try {
+            return action.get();
+        } catch (ProgressService.ProgressNotFoundException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getMessage());
         }
     }
 }

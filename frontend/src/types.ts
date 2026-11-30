@@ -4,6 +4,31 @@ export type Lang = "ja" | "en";
 export interface Card { front: string; meaning: string; reading: string; ex: string; tr: string }
 export interface Unit { j: string; t: string; s: string; st: "done" | "now" | "lock"; p?: number }
 export interface Question { q: string; a: string[]; c: number; e: string }
+export interface Lesson { id: number; title: string; unit: string; content: string }
+export interface AdminUnit { id: number; title: string; language: Lang }
+export interface AdminLesson extends Lesson { unitId: number; language: Lang }
+export type JlptLevel = "N1" | "N2" | "N3" | "N4" | "N5";
+export type JlptSectionCategory = "vocabulary" | "grammar" | "reading" | "listening" | "exercises";
+export type JlptContentCategory = Exclude<JlptSectionCategory, "vocabulary">;
+export interface VocabularyWord {
+  id: number;
+  level: JlptLevel;
+  lessonNumber: number;
+  word: string;
+  reading: string;
+  meaning: string;
+  example: string;
+  translation: string;
+}
+export interface JlptContentLesson {
+  id: string;
+  level: JlptLevel;
+  category: JlptContentCategory;
+  lessonNumber: number;
+  title: string;
+  content: string;
+  audioUrl: string;
+}
 
 export interface LangMeta {
   code: Lang;

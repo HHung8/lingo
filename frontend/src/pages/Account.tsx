@@ -74,6 +74,14 @@ export default function AccountPage() {
             >
               Đăng xuất
             </button>
+            {account.role === "ADMIN" && (
+              <button
+                className="min-h-12 flex-1 cursor-pointer rounded-xl border border-[var(--line)] bg-[var(--card)] px-5 font-bold transition-colors motion-reduce:transition-none hover:border-[var(--acc)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--acc)]"
+                onClick={() => navigate(`/${m.code}/admin`)}
+              >
+                Quản trị bài học
+              </button>
+            )}
           </div>
         </div>
       </>

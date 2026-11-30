@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 
@@ -17,14 +18,41 @@ public final class Dto {
     public record Unit(String j, String t, String s, String st, Integer p) {}
     public record Card(long id, String front, String meaning, String reading, String ex, String tr) {}
     public record Question(String q, List<String> a, int c, String e) {}
-    public record Lesson(long id, String title, String unit) {}
+    public record Lesson(long id, String title, String unit, String content) {}
+    public record VocabularyWord(
+            long id, String level, int lessonNumber, String word, String reading, String meaning, String example, String translation) {}
+    public record VocabularyRequest(
+            @Pattern(regexp = "N[1-5]") String level,
+            @Min(1) int lessonNumber,
+            @NotBlank @Size(max = 120) String word,
+            @Size(max = 160) String reading,
+            @NotBlank @Size(max = 300) String meaning,
+            @Size(max = 500) String example,
+            @Size(max = 500) String translation) {}
+    public record JlptContentLesson(
+            String id, String level, String category, int lessonNumber, String title, String content, String audioUrl) {}
+    public record JlptContentRequest(
+            @Pattern(regexp = "grammar|reading|listening|exercises") String category,
+            @Min(1) int lessonNumber,
+            @NotBlank @Size(max = 160) String title,
+            @NotBlank @Size(max = 20000) String content,
+            @Size(max = 2048) String audioUrl) {}
+    public record AdminUnit(long id, String title, String language) {}
+    public record AdminLesson(long id, long unitId, String title, String unit, String language, String content) {}
+    public record CreateLessonRequest(
+            @NotNull Long unitId,
+            @NotBlank @Size(max = 160) String title,
+            @NotBlank @Size(max = 20000) String content) {}
+    public record UpdateLessonRequest(
+            @NotBlank @Size(max = 160) String title,
+            @NotBlank @Size(max = 20000) String content) {}
 
     public record RegisterRequest(
             @NotBlank @Email String email,
             @NotBlank @Size(min = 8, max = 72) String password,
             @NotBlank @Size(max = 80) String displayName) {}
     public record LoginRequest(@NotBlank String email, @NotBlank String password) {}
-    public record AuthResponse(String token, String email, String displayName) {}
+    public record AuthResponse(String token, String email, String displayName, String role) {}
 
     public record AttemptRequest(@NotNull Long lessonId, @Min(0) int score, @Min(1) int total) {}
     public record ReviewRequest(boolean known) {}

@@ -41,7 +41,12 @@ export default function Home() {
           <div className="h-full rounded-full bg-[var(--acc)] transition-[width] motion-reduce:transition-none" style={{ width: `${m.lessonProgress}%` }} />
         </div>
         <div className="mt-4">
-          <Link to={`/${m.code}/quiz`} className={`${buttonClass} border-[var(--acc)] bg-[var(--acc)] text-[var(--onacc)] hover:opacity-90`}>
+          {m.code === "ja" && (
+            <Link to="/ja/path" className={`${buttonClass} mr-3 border-[var(--acc)] bg-[var(--acc)] text-[var(--onacc)] hover:opacity-90`}>
+              Học bài
+            </Link>
+          )}
+          <Link to={`/${m.code}/quiz`} className={`${buttonClass} border-[var(--line)] bg-[var(--card)] text-[var(--ink)] hover:border-[var(--acc)]`}>
             Làm bài kiểm tra
           </Link>
         </div>

@@ -1,8 +1,8 @@
-import type { Card, Lang, LangMeta, Question, Unit } from "../types";
+import type { Card, Lang, LangMeta, Question, Unit, Lesson } from "../types";
 
 export const LANG_LIST: LangMeta[] = [
   {
-    code: "ja", native: "日本語", level: "JLPT N5", logo: "日", tabs: ["学", "道", "字", "問"], cardsTab: "Kanji",
+    code: "ja", native: "日本語", level: "JLPT N5", logo: "日", tabs: ["学", "道", "語", "問"], cardsTab: "Kanji",
     title: "日本語を勉強しよう", promo: "炎", streak: 12, goalDone: 15, goalTotal: 20,
     lessonTitle: "Bài 3: Chào hỏi và giới thiệu bản thân", lessonProgress: 40,
     deckTitle: "Kanji N5", cardHint: "Chạm để xem nghĩa", quizTitle: "Bài 3: Kiểm tra", quizPrompt: "Chọn nghĩa đúng của", quizSub: "Bài kiểm tra Chào hỏi",
@@ -15,7 +15,7 @@ export const LANG_LIST: LangMeta[] = [
   },
 ];
 
-interface Content { units: Unit[]; deck: Card[]; quiz: Question[] }
+interface Content { units: Unit[]; deck: Card[]; quiz: Question[]; lessons: Lesson[] }
 
 export const CONTENT: Record<Lang, Content> = {
   ja: {
@@ -26,6 +26,14 @@ export const CONTENT: Record<Lang, Content> = {
       { j: "数", t: "Số đếm và thời gian", s: "Mở khóa sau khi xong Chào hỏi", st: "lock" },
       { j: "食", t: "Ăn uống và mua sắm", s: "Chưa mở khóa", st: "lock" },
       { j: "駅", t: "Đi lại và hỏi đường", s: "Chưa mở khóa", st: "lock" },
+    ],
+    lessons: [
+      {
+        id: 1,
+        title: "Bài 3: Chào hỏi và giới thiệu bản thân",
+        unit: "Chào hỏi, giới thiệu",
+        content: "Các câu chào thường gặp\n\nおはようございます — Ohayō gozaimasu — Chào buổi sáng (lịch sự)\nこんにちは — Konnichiwa — Xin chào, dùng vào ban ngày\nこんばんは — Konbanwa — Chào buổi tối\nはじめまして — Hajimemashite — Rất vui được gặp lần đầu\nよろしくお願いします — Yoroshiku onegaishimasu — Rất mong được làm quen\n\nMẫu tự giới thiệu\n\nはじめまして。\nわたしは〇〇です。\nベトナムから来ました。\nどうぞよろしくお願いします。\n\nGhi nhớ: は trong câu わたしは là trợ từ chủ đề và được đọc là “wa”. です làm câu lịch sự hơn.",
+      },
     ],
     deck: [
       { front: "日", meaning: "Ngày, mặt trời", reading: "On: ニチ, ジツ · Kun: ひ, か", ex: "今日は日曜日です。", tr: "Hôm nay là Chủ nhật." },
@@ -53,6 +61,14 @@ export const CONTENT: Record<Lang, Content> = {
       { j: "12", t: "Số đếm và thời gian", s: "Mở khóa sau khi xong Chào hỏi", st: "lock" },
       { j: "$", t: "Mua sắm và ăn uống", s: "Chưa mở khóa", st: "lock" },
       { j: "Go", t: "Du lịch và hỏi đường", s: "Chưa mở khóa", st: "lock" },
+    ],
+    lessons: [
+      {
+        id: 1,
+        title: "Bài 3: Giới thiệu bản thân",
+        unit: "Chào hỏi, giới thiệu",
+        content: "Hello! — Xin chào!\nNice to meet you. — Rất vui được gặp bạn.\nMy name is … — Tên tôi là …\nI am from … — Tôi đến từ …",
+      },
     ],
     deck: [
       { front: "meet", meaning: "Gặp", reading: "/miːt/ · động từ", ex: "Nice to meet you.", tr: "Rất vui được gặp bạn." },

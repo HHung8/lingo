@@ -29,11 +29,15 @@ interface AuthSession {
   token: string;
   email: string;
   displayName: string;
+  role?: "LEARNER" | "ADMIN";
 }
+
+type UserRole = "LEARNER" | "ADMIN";
 
 export interface Account {
   id: string;
   email: string;
+  role: UserRole;
   progress: Partial<Record<Lang, LanguageProgress>>;
 }
 
@@ -44,6 +48,7 @@ interface AccountContextValue {
   register: (email: string, password: string) => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
+  adminRequest: <T>(path: string, method?: "GET" | "POST" | "PUT" | "DELETE", body?: object) => Promise<T>;
   saveQuiz: (lang: Lang, score: number) => void;
   saveCards: (lang: Lang, reviewed: number, known: number) => void;
 }
@@ -59,7 +64,25 @@ function readAccounts(): StoredAccount[] {
 }
 
 function toAccount(user: StoredAccount): Account {
-  return { id: user.id, email: user.email, progress: user.progress ?? {} };
+  return { id: user.id, email: user.email, role: "LEARNER", progress: user.progress ?? {} };
+}
+
+function roleFromToken(token: string): UserRole | undefined {
+  const payload = token.split(".")[1];
+  if (!payload) return undefined;
+  try {
+    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const binary = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="));
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const claims = JSON.parse(new TextDecoder().decode(bytes)) as { role?: string };
+    return claims.role === "ADMIN" || claims.role === "LEARNER" ? claims.role : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function resolveRole(token: string, responseRole?: string): UserRole {
+  return roleFromToken(token) ?? (responseRole === "ADMIN" ? "ADMIN" : "LEARNER");
 }
 
 async function apiRequest<T>(path: string, body: object): Promise<T> {
@@ -93,6 +116,54 @@ async function apiRequest<T>(path: string, body: object): Promise<T> {
   return data;
 }
 
+async function adminApiRequest<T>(
+  path: string,
+  method: "GET" | "POST" | "PUT" | "DELETE" = "GET",
+  body?: object,
+): Promise<T> {
+  if (!API_BASE_URL) {
+    throw new Error("API chưa được cấu hình. Hãy đặt biến VITE_API_URL rồi deploy lại frontend.");
+  }
+  const sessionRaw = localStorage.getItem(AUTH_SESSION_KEY);
+  if (!sessionRaw) throw new Error("Vui lòng đăng nhập bằng tài khoản quản trị.");
+
+  let token: string;
+  try {
+    const session = JSON.parse(sessionRaw) as Partial<AuthSession>;
+    if (!session.token) throw new Error("Thiếu token.");
+    token = session.token;
+  } catch {
+    throw new Error("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.");
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/api/admin/${path}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(body ? { "Content-Type": "application/json" } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+  } catch {
+    throw new Error(`Không thể kết nối máy chủ API tại ${API_BASE_URL}.`);
+  }
+
+  const data = await response.json().catch(() => null) as (T & { message?: string; error?: string }) | null;
+  if (!response.ok) {
+    throw new Error(data?.message || data?.error || (
+      response.status === 401
+        ? "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."
+        : response.status === 403
+          ? "Tài khoản này chưa được cấp quyền quản trị."
+          : "Không thể lưu nội dung bài học."
+    ));
+  }
+  if (!data) throw new Error("Máy chủ trả về dữ liệu không hợp lệ.");
+  return data;
+}
+
 function saveLocalAccount(email: string): Account {
   const accounts = readAccounts();
   const existing = accounts.find((item) => item.email === email);
@@ -119,7 +190,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       if (authRaw) {
         const auth = JSON.parse(authRaw) as AuthSession;
         if (auth.email && auth.token) {
-          setAccount(saveLocalAccount(auth.email));
+          setAccount({ ...saveLocalAccount(auth.email), role: resolveRole(auth.token, auth.role) });
           return;
         }
       }
@@ -139,35 +210,41 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const register = async (email: string, password: string) => {
     const normalizedEmail = email.trim().toLowerCase();
     const displayName = normalizedEmail.split("@")[0] || "Người học";
-    const result = await apiRequest<{ token: string; email: string; displayName: string }>(
+    const result = await apiRequest<{ token: string; email: string; displayName: string; role: UserRole }>(
       "/api/auth/register",
       { email: normalizedEmail, password, displayName },
     );
+    if (!result.token) throw new Error("API chưa trả token đăng nhập. Hãy deploy lại backend rồi thử lại.");
     const user = saveLocalAccount(result.email);
+    const role = resolveRole(result.token, result.role);
     localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify({
       token: result.token,
       email: result.email,
       displayName: result.displayName,
+      role,
     } satisfies AuthSession));
     localStorage.setItem(SESSION_KEY, user.id);
-    setAccount(user);
+    setAccount({ ...user, role });
     setError("");
   };
 
   const login = async (email: string, password: string) => {
     const normalizedEmail = email.trim().toLowerCase();
-    const result = await apiRequest<{ token: string; email: string; displayName: string }>(
+    const result = await apiRequest<{ token: string; email: string; displayName: string; role: UserRole }>(
       "/api/auth/login",
       { email: normalizedEmail, password },
     );
+    if (!result.token) throw new Error("API chưa trả token đăng nhập. Hãy deploy lại backend rồi thử lại.");
     const user = saveLocalAccount(result.email);
+    const role = resolveRole(result.token, result.role);
     localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify({
       token: result.token,
       email: result.email,
       displayName: result.displayName,
+      role,
     } satisfies AuthSession));
     localStorage.setItem(SESSION_KEY, user.id);
-    setAccount(user);
+    setAccount({ ...user, role });
     setError("");
   };
 
@@ -224,6 +301,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       register,
       login,
       logout,
+      adminRequest: adminApiRequest,
       saveQuiz,
       saveCards,
     }}>

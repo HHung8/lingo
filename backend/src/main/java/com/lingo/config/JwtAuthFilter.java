@@ -1,12 +1,15 @@
 package com.lingo.config;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -16,6 +19,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 /** Đọc "Authorization: Bearer ..." và đặt userId (Long) làm principal. Token sai thì coi như chưa đăng nhập. */
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
+    private static final Logger log = LoggerFactory.getLogger(JwtAuthFilter.class);
     private final JwtService jwt;
 
     public JwtAuthFilter(JwtService jwt) {
@@ -33,8 +37,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                         Long.valueOf(c.getSubject()), null,
                         List.of(new SimpleGrantedAuthority("ROLE_" + c.get("role", String.class))));
                 SecurityContextHolder.getContext().setAuthentication(auth);
-            } catch (Exception ignored) {
-                // token hết hạn hoặc không hợp lệ: bỏ qua
+            } catch (JwtException | IllegalArgumentException e) {
+                log.warn("Rejected bearer token: {}", e.getClass().getSimpleName());
             }
         }
         chain.doFilter(req, res);
