@@ -192,3 +192,24 @@ export function getKanjiForLevel(level: JlptLevel): KanjiEntry[] {
   if (level === "N4") return N4_KANJI_ENTRIES;
   return [];
 }
+
+export function getKanjiCountForLevel(level: JlptLevel): number {
+  if (level === "N1") return 1232;
+  if (level === "N2" || level === "N3") return 367;
+  return getKanjiForLevel(level).length;
+}
+
+export async function loadHighLevelKanji(level: "N1" | "N2" | "N3"): Promise<KanjiEntry[]> {
+  if (level === "N1") {
+    const { N1_KANJI_ENTRIES } = await import("./kanjiN1");
+    return N1_KANJI_ENTRIES;
+  }
+
+  if (level === "N2") {
+    const { N2_KANJI_ENTRIES } = await import("./kanjiN2");
+    return N2_KANJI_ENTRIES;
+  }
+
+  const { N3_KANJI_ENTRIES } = await import("./kanjiN3");
+  return N3_KANJI_ENTRIES;
+}

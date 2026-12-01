@@ -1,19 +1,45 @@
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import Head from "../components/Head";
 import KanjiStrokeAnimation from "../components/KanjiStrokeAnimation";
-import { getKanjiForLevel, type KanjiEntry } from "../data/jlpt/kanji";
+import { getKanjiCountForLevel, getKanjiForLevel, loadHighLevelKanji, type KanjiEntry } from "../data/jlpt/kanji";
 import { KANJI_STROKE_PATHS } from "../data/jlpt/kanjiStrokePaths";
 import type { JlptLevel } from "../types";
 import { useLang } from "../useLang";
 
 type QuizQuestion = { entry: KanjiEntry; answers: string[] };
+type HighLevel = Extract<JlptLevel, "N1" | "N2" | "N3">;
 
 const JLPT_LEVELS: JlptLevel[] = ["N5", "N4", "N3", "N2", "N1"];
+const PAGE_SIZE = 24;
+const N1KanjiStrokeAnimation = lazy(() => import("../components/N1KanjiStrokeAnimation"));
+const N2KanjiStrokeAnimation = lazy(() => import("../components/N2KanjiStrokeAnimation"));
+const N3KanjiStrokeAnimation = lazy(() => import("../components/N3KanjiStrokeAnimation"));
 const N4KanjiStrokeAnimation = lazy(() => import("../components/N4KanjiStrokeAnimation"));
+
+function isHighLevel(level: JlptLevel | null): level is HighLevel {
+  return level === "N1" || level === "N2" || level === "N3";
+}
 
 function normalize(value: string) {
   return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("vi");
+}
+
+function getVisiblePageNumbers(currentPage: number, totalPages: number): number[] {
+  if (totalPages <= 7) return Array.from({ length: totalPages }, (_, index) => index + 1);
+
+  const pages = new Set([1, totalPages, currentPage - 1, currentPage, currentPage + 1]);
+  if (currentPage <= 3) {
+    pages.add(2);
+    pages.add(3);
+    pages.add(4);
+  }
+  if (currentPage >= totalPages - 2) {
+    pages.add(totalPages - 3);
+    pages.add(totalPages - 2);
+    pages.add(totalPages - 1);
+  }
+  return [...pages].filter((page) => page >= 1 && page <= totalPages).sort((a, b) => a - b);
 }
 
 function shuffle<T>(items: T[]): T[] {
@@ -44,10 +70,47 @@ export default function Kanji() {
   const { pathname } = useLocation();
   const isCardsRoute = pathname.startsWith("/ja/cards");
   const level = JLPT_LEVELS.find((item) => item === levelParam) ?? null;
-  const entries = level ? getKanjiForLevel(level) : [];
+  const [highLevelEntries, setHighLevelEntries] = useState<Partial<Record<HighLevel, KanjiEntry[]>>>({});
+  const [loadErrorLevel, setLoadErrorLevel] = useState<HighLevel | null>(null);
   const [search, setSearch] = useState("");
   const [quizMode, setQuizMode] = useState(false);
   const [activeStrokeKanji, setActiveStrokeKanji] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const listTopRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    setCurrentPage(1);
+    setActiveStrokeKanji(null);
+  }, [level]);
+
+  useEffect(() => {
+    if (!isHighLevel(level) || highLevelEntries[level]) return;
+
+    let cancelled = false;
+    const requestedLevel = level;
+    setLoadErrorLevel(null);
+    loadHighLevelKanji(requestedLevel)
+      .then((entries) => {
+        if (!cancelled) {
+          setHighLevelEntries((current) => ({ ...current, [requestedLevel]: entries }));
+        }
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        console.error(`Failed to load JLPT ${requestedLevel} Kanji data`, error);
+        setLoadErrorLevel(requestedLevel);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [level, highLevelEntries]);
+
+  const entries = isHighLevel(level)
+    ? highLevelEntries[level] ?? []
+    : level ? getKanjiForLevel(level) : [];
+  const isLoadingHighLevel = isHighLevel(level) && !highLevelEntries[level] && loadErrorLevel !== level;
+  const hasHighLevelLoadError = isHighLevel(level) && loadErrorLevel === level;
 
   const visibleEntries = useMemo(() => {
     const query = normalize(search.trim());
@@ -66,6 +129,23 @@ export default function Kanji() {
     });
   }, [entries, search]);
 
+  const totalPages = Math.max(1, Math.ceil(visibleEntries.length / PAGE_SIZE));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const pagedEntries = visibleEntries.slice(
+    (safeCurrentPage - 1) * PAGE_SIZE,
+    safeCurrentPage * PAGE_SIZE,
+  );
+  const visiblePageNumbers = getVisiblePageNumbers(safeCurrentPage, totalPages);
+
+  const changePage = (page: number) => {
+    const nextPage = Math.min(Math.max(page, 1), totalPages);
+    setCurrentPage(nextPage);
+    setActiveStrokeKanji(null);
+    window.requestAnimationFrame(() => {
+      listTopRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    });
+  };
+
   if (meta.code !== "ja") return <Navigate to={`/${meta.code}/path`} replace />;
   if (!level && !levelParam && isCardsRoute) {
     return (
@@ -81,8 +161,8 @@ export default function Kanji() {
               <div>
                 <b className="text-base">JLPT {item}</b>
                 <p className="mt-1 text-sm text-[var(--mut)]">
-                  {getKanjiForLevel(item).length
-                    ? `${getKanjiForLevel(item).length} chữ · Có dữ liệu tra cứu và kiểm tra`
+                  {getKanjiCountForLevel(item)
+                    ? `${getKanjiCountForLevel(item)} chữ · Có dữ liệu tra cứu và kiểm tra`
                     : "Dữ liệu đang được bổ sung"}
                 </p>
               </div>
@@ -118,7 +198,9 @@ export default function Kanji() {
       </div>
       <Head
         title={`Kanji JLPT ${level}`}
-        sub={entries.length
+        sub={isLoadingHighLevel
+          ? `Đang tải dữ liệu Kanji ${level}...`
+          : entries.length
           ? `${entries.length} chữ Kanji · Tìm kiếm, xem cách viết và tự kiểm tra`
           : `Dữ liệu Kanji ${level} đang được bổ sung.`}
       />
@@ -128,21 +210,33 @@ export default function Kanji() {
         </p>
       )}
 
-      {entries.length === 0 ? (
+      {isLoadingHighLevel ? (
+        <p className="rounded-xl bg-[var(--bg)] p-4 text-sm text-[var(--mut)]" role="status">
+          Đang tải dữ liệu Kanji {level}...
+        </p>
+      ) : hasHighLevelLoadError ? (
+        <p className="rounded-xl bg-[var(--bg)] p-4 text-sm text-[var(--bad)]" role="alert">
+          Không tải được dữ liệu Kanji {level}. Vui lòng tải lại trang để thử lại.
+        </p>
+      ) : entries.length === 0 ? (
         <div className="rounded-xl bg-[var(--bg)] p-4 text-sm text-[var(--mut)]">
-          Chưa có dữ liệu Kanji cho JLPT {level}. Hiện đã có danh sách N5 và N4.
+          Chưa có dữ liệu Kanji cho JLPT {level}. Hiện đã có đầy đủ danh sách N5, N4, N3, N2 và N1.
         </div>
       ) : quizMode ? (
         <KanjiQuiz entries={entries} onExit={() => setQuizMode(false)} />
       ) : (
-        <section className="grid gap-4" aria-label={`Danh sách Kanji ${level}`}>
+        <section ref={listTopRef} className="grid scroll-mt-4 gap-4" aria-label={`Danh sách Kanji ${level}`}>
           <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
             <label className="grid gap-1 text-sm font-semibold">
               Tìm Kanji, cách đọc hoặc nghĩa
               <input
                 type="search"
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setCurrentPage(1);
+                  setActiveStrokeKanji(null);
+                }}
                 placeholder="Ví dụ: 日, ニチ, ひ, mặt trời"
                 className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 font-normal"
               />
@@ -157,14 +251,16 @@ export default function Kanji() {
           </div>
 
           <p className="text-sm text-[var(--mut)]" aria-live="polite">
-            Hiển thị {visibleEntries.length} / {entries.length} chữ.
+            {visibleEntries.length > 0
+              ? `Hiển thị ${(safeCurrentPage - 1) * PAGE_SIZE + 1}–${Math.min(safeCurrentPage * PAGE_SIZE, visibleEntries.length)} / ${visibleEntries.length} chữ.`
+              : "Không có chữ nào phù hợp."}
           </p>
 
           {visibleEntries.length === 0 ? (
             <p className="rounded-xl bg-[var(--bg)] p-4 text-sm text-[var(--mut)]">Không tìm thấy Kanji phù hợp.</p>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
-              {visibleEntries.map((entry) => (
+              {pagedEntries.map((entry) => (
                   <article key={entry.kanji} className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5">
                     <div className="flex items-start gap-4">
                       <span className="grid h-16 w-16 shrink-0 place-items-center rounded-xl bg-[var(--bg)] font-[var(--disp)] text-4xl font-bold text-[var(--acc)]" lang="ja">
@@ -196,7 +292,19 @@ export default function Kanji() {
                       {activeStrokeKanji === entry.kanji ? "Ẩn cách viết" : "Xem cách viết"}
                     </button>
                     {activeStrokeKanji === entry.kanji && (
-                      level === "N4" ? (
+                      level === "N1" ? (
+                        <Suspense fallback={<p className="mt-4 text-sm text-[var(--mut)]" role="status">Đang tải dữ liệu nét viết…</p>}>
+                          <N1KanjiStrokeAnimation key={entry.kanji} kanji={entry.kanji} />
+                        </Suspense>
+                      ) : level === "N2" ? (
+                        <Suspense fallback={<p className="mt-4 text-sm text-[var(--mut)]" role="status">Đang tải dữ liệu nét viết…</p>}>
+                          <N2KanjiStrokeAnimation key={entry.kanji} kanji={entry.kanji} />
+                        </Suspense>
+                      ) : level === "N3" ? (
+                        <Suspense fallback={<p className="mt-4 text-sm text-[var(--mut)]" role="status">Đang tải dữ liệu nét viết…</p>}>
+                          <N3KanjiStrokeAnimation key={entry.kanji} kanji={entry.kanji} />
+                        </Suspense>
+                      ) : level === "N4" ? (
                         <Suspense fallback={<p className="mt-4 text-sm text-[var(--mut)]" role="status">Đang tải dữ liệu nét viết…</p>}>
                           <N4KanjiStrokeAnimation key={entry.kanji} kanji={entry.kanji} />
                         </Suspense>
@@ -212,18 +320,74 @@ export default function Kanji() {
               ))}
             </div>
           )}
+          {visibleEntries.length > PAGE_SIZE && (
+            <nav
+              className="flex flex-wrap items-center justify-center gap-2 py-2"
+              aria-label="Phân trang danh sách Kanji"
+            >
+              <button
+                type="button"
+                onClick={() => changePage(safeCurrentPage - 1)}
+                disabled={safeCurrentPage === 1}
+                className="min-h-10 rounded-lg border border-[var(--line)] px-3 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                ← Trước
+              </button>
+              {visiblePageNumbers.map((page, index) => {
+                const previousPage = visiblePageNumbers[index - 1];
+                const showEllipsis = previousPage !== undefined && page - previousPage > 1;
+                return (
+                  <span key={page} className="flex items-center gap-2">
+                    {showEllipsis && <span className="px-1 text-[var(--mut)]" aria-hidden="true">…</span>}
+                    <button
+                      type="button"
+                      onClick={() => changePage(page)}
+                      aria-current={page === safeCurrentPage ? "page" : undefined}
+                      className={`min-h-10 min-w-10 rounded-lg border px-3 text-sm font-bold ${
+                        page === safeCurrentPage
+                          ? "border-[var(--acc)] bg-[var(--acc)] text-[var(--onacc)]"
+                          : "border-[var(--line)] text-[var(--text)]"
+                      }`}
+                    >
+                      {page}
+                    </button>
+                  </span>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => changePage(safeCurrentPage + 1)}
+                disabled={safeCurrentPage === totalPages}
+                className="min-h-10 rounded-lg border border-[var(--line)] px-3 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Sau →
+              </button>
+            </nav>
+          )}
           <p className="text-xs text-[var(--mut)]">
             Dữ liệu thứ tự nét:{" "}
             <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noreferrer" className="underline">KanjiVG</a>
             {" "}của Ulrich Apel, theo giấy phép{" "}
             <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer" className="underline">CC BY-SA 3.0</a>.
             Các nét được hiển thị lần lượt thành hoạt ảnh.
-            {level === "N4" && (
+            {(level === "N1" || level === "N2" || level === "N3" || level === "N4") && (
               <>
-                {" "}Danh sách và cách đọc N4 tham khảo{" "}
+                {" "}Danh sách và cách đọc {level} tham khảo{" "}
                 <a href="https://kanjiapi.dev/" target="_blank" rel="noreferrer" className="underline">KanjiAPI.dev / KANJIDIC2</a>
                 {" "}theo CC BY-SA 4.0; âm Hán-Việt tham khảo{" "}
                 <a href="https://www.unicode.org/Public/UNIDATA/Unihan.zip" target="_blank" rel="noreferrer" className="underline">Unicode Unihan</a>.
+              </>
+            )}
+            {(level === "N1" || level === "N2") && (
+              <>
+                {" "}Ví dụ từ vựng tham khảo{" "}
+                <a href="https://jisho.org/" target="_blank" rel="noreferrer" className="underline">Jisho.org</a>
+                {" "}và{" "}
+                <a href="https://www.edrdg.org/jmdict/j_jmdict.html" target="_blank" rel="noreferrer" className="underline">JMdict</a>
+                {" "}theo{" "}
+                <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer" className="underline">CC BY-SA 4.0</a>;
+                {" "}âm Hán-Việt bổ sung tham khảo{" "}
+                <a href="https://hvdic.thivien.net/" target="_blank" rel="noreferrer" className="underline">Từ điển Hán Nôm</a>.
               </>
             )}
           </p>
