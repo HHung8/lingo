@@ -1,16 +1,13 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import Head from "../components/Head";
-import ExerciseEditor from "../components/ExerciseEditor";
-import type { ExerciseSet, JlptContentCategory, JlptContentLesson, JlptContentSummary } from "../types";
+import type { JlptContentCategory, JlptContentLesson, JlptContentSummary } from "../types";
 import { useAccount } from "../auth/AccountContext";
 import { useLang } from "../useLang";
 
 const CATEGORIES: { category: JlptContentCategory; title: string }[] = [
-  { category: "grammar", title: "Ngữ pháp" },
   { category: "reading", title: "Bài đọc" },
   { category: "listening", title: "Bài nghe" },
-  { category: "exercises", title: "Bài tập" },
 ];
 
 export default function AdminJlptContent() {
@@ -18,7 +15,7 @@ export default function AdminJlptContent() {
   const { account, adminRequest } = useAccount();
   const [searchParams, setSearchParams] = useSearchParams();
   const [category, setCategory] = useState<JlptContentCategory>(
-    () => CATEGORIES.find((item) => item.category === searchParams.get("category"))?.category ?? "grammar",
+    () => CATEGORIES.find((item) => item.category === searchParams.get("category"))?.category ?? "reading",
   );
   const [lessonNumber, setLessonNumber] = useState(() => {
     const lesson = Number(searchParams.get("lesson"));
@@ -29,7 +26,6 @@ export default function AdminJlptContent() {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [audioUrl, setAudioUrl] = useState("");
-  const [exerciseSet, setExerciseSet] = useState<ExerciseSet>({ sections: [] });
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
@@ -58,7 +54,6 @@ export default function AdminJlptContent() {
     setTitle("");
     setContent("");
     setAudioUrl("");
-    setExerciseSet({ sections: [] });
   };
 
   const editLesson = async (summary: JlptContentSummary) => {
@@ -72,7 +67,6 @@ export default function AdminJlptContent() {
       setTitle(lesson.title);
       setContent(lesson.content);
       setAudioUrl(lesson.audioUrl);
-      setExerciseSet(lesson.exerciseSet ?? { sections: [] });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Không tải được bài cần chỉnh sửa.");
     } finally {
@@ -96,7 +90,6 @@ export default function AdminJlptContent() {
           title,
           content,
           audioUrl: category === "listening" ? audioUrl : "",
-          exerciseSet: category === "exercises" ? exerciseSet : { sections: [] },
         },
       );
       const summary: JlptContentSummary = {
@@ -136,7 +129,7 @@ export default function AdminJlptContent() {
   if (account?.role !== "ADMIN") {
     return (
       <>
-        <Head title="Quản trị nội dung JLPT N5" sub="Chỉ tài khoản ADMIN mới có thể quản lý bài học." />
+        <Head title="Quản trị bài đọc/nghe JLPT N5" sub="Chỉ tài khoản ADMIN mới có thể quản lý bài đọc và bài nghe." />
         <Link to={`/${meta.code}/account`} className="font-bold text-[var(--acc)]">Đến trang tài khoản</Link>
       </>
     );
@@ -148,14 +141,13 @@ export default function AdminJlptContent() {
 
   return (
     <>
-      <Head title="Quản trị nội dung JLPT N5" sub="Tạo, chỉnh sửa hoặc xóa bài trong từng mục riêng." />
+      <Head title="Quản trị bài đọc/nghe JLPT N5" sub="Tạo, chỉnh sửa hoặc xóa bài đọc và bài nghe." />
       <div className="mb-5 flex flex-wrap gap-3">
         <Link to="/ja/path/jlpt/N5" className="font-bold text-[var(--acc)]">Xem lộ trình N5</Link>
-        <Link to="/ja/admin/vocabulary?level=N5" className="font-bold text-[var(--acc)]">Quản lý từ vựng</Link>
         <Link to="/ja/admin" className="font-bold text-[var(--acc)]">Quản lý bài học khác</Link>
       </div>
 
-      <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Chọn mục nội dung">
+      <div className="mb-5 grid grid-cols-2 gap-2" role="group" aria-label="Chọn mục nội dung">
         {CATEGORIES.map((item) => (
           <button
             key={item.category}
@@ -250,26 +242,17 @@ export default function AdminJlptContent() {
             />
           </label>
         )}
-        {category === "exercises" && (
-          <ExerciseEditor value={exerciseSet} onChange={setExerciseSet} disabled={saving} />
-        )}
         <label className="grid gap-1 text-sm font-semibold">
-          {category === "exercises" ? "Hướng dẫn / nội dung bổ sung (không bắt buộc)" : category === "listening" ? "Transcript / hướng dẫn" : "Nội dung"}
+          {category === "listening" ? "Transcript / hướng dẫn" : "Nội dung"}
           <textarea
-            required={category !== "exercises"}
+            required
             maxLength={20000}
             rows={10}
             value={content}
             onChange={(event) => setContent(event.target.value)}
             className="rounded-lg border border-[var(--line)] bg-[var(--bg)] p-3 leading-6"
           />
-          <span className="font-normal text-[var(--mut)]">
-            {category === "exercises"
-              ? "Không bắt buộc nếu đã thêm câu hỏi có cấu trúc ở phía trên. Nội dung cũ dạng văn bản vẫn được giữ để tương thích."
-              : category === "grammar"
-                ? "Tối đa 20.000 ký tự. Dùng các nhãn Ý nghĩa:, Dùng để:, Cấu trúc:, Ví dụ: và Lưu ý: để nội dung được trình bày thành các khối màu."
-              : "Tối đa 20.000 ký tự."}
-          </span>
+          <span className="font-normal text-[var(--mut)]">Tối đa 20.000 ký tự.</span>
         </label>
         <div className="flex flex-wrap gap-3">
           <button

@@ -9,7 +9,6 @@ import type {
   Lesson,
   Question,
   Unit,
-  VocabularyWord,
 } from "../types";
 
 // Local development uses the local backend by default; standard content requests fall back to sample data if unavailable.
@@ -45,10 +44,6 @@ async function getRequired<T>(path: string): Promise<T> {
 export const api = {
   getUnits: (l: Lang) => get<Unit[]>(`/api/${l}/units`, CONTENT[l].units),
   getLessons: (l: Lang) => get<Lesson[]>(`/api/${l}/lessons`, CONTENT[l].lessons),
-  getVocabulary: (l: Lang, level: JlptLevel, lesson?: number) =>
-    getRequired<VocabularyWord[]>(
-      `/api/${l}/vocabulary?level=${encodeURIComponent(level)}${lesson === undefined ? "" : `&lesson=${lesson}`}`,
-    ),
   getJlptContentLessons: (l: Lang, category: JlptContentCategory) =>
     getRequired<JlptContentSummary[]>(
       `/api/${l}/jlpt/lessons?level=N5&category=${encodeURIComponent(category)}`,

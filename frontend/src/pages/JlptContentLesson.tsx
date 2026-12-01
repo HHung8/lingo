@@ -4,6 +4,8 @@ import ExerciseRunner from "../components/ExerciseRunner";
 import Head from "../components/Head";
 import GrammarContent from "../components/GrammarContent";
 import { api } from "../api/client";
+import { getN5GrammarLesson } from "../data/jlpt/grammar";
+import { getN5ExerciseLesson } from "../data/jlpt/n5/exercises";
 import type { JlptContentCategory, JlptContentLesson } from "../types";
 import { useAccount } from "../auth/AccountContext";
 import { useLang } from "../useLang";
@@ -21,7 +23,9 @@ export default function JlptContentLesson() {
   const { account } = useAccount();
   const category = CATEGORIES.find((item) => item.category === categoryParam);
   const id = lessonId ?? "";
-  const validId = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id);
+  const validId = category?.category === "exercises" || category?.category === "grammar"
+    ? /^[1-9]\d*$/.test(id)
+    : /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id);
   const [lesson, setLesson] = useState<JlptContentLesson | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -31,6 +35,20 @@ export default function JlptContentLesson() {
     let active = true;
     setLoading(true);
     setError("");
+    if (category.category === "exercises") {
+      const result = getN5ExerciseLesson(Number(id));
+      setLesson(result);
+      if (!result) setError("Không tìm thấy bài tập này.");
+      setLoading(false);
+      return () => { active = false; };
+    }
+    if (category.category === "grammar") {
+      const result = getN5GrammarLesson(Number(id));
+      setLesson(result);
+      if (!result) setError("Không tìm thấy bài ngữ pháp này.");
+      setLoading(false);
+      return () => { active = false; };
+    }
     api.getJlptContentLesson(meta.code, id).then((result) => {
       if (!active) return;
       if (result.level !== "N5" || result.category !== category.category) {
@@ -59,7 +77,9 @@ export default function JlptContentLesson() {
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Link to={categoryPath} className="font-bold text-[var(--acc)]">← Danh sách {category.title.toLowerCase()}</Link>
-        {account?.role === "ADMIN" && <Link to={adminPath} className="font-bold text-[var(--acc)]">Quản lý nội dung</Link>}
+        {account?.role === "ADMIN" && category.category !== "exercises" && category.category !== "grammar" && (
+          <Link to={adminPath} className="font-bold text-[var(--acc)]">Quản lý nội dung</Link>
+        )}
       </div>
       {error ? (
         <p className="rounded-xl bg-[var(--badbg)] p-4 text-sm text-[var(--bad)]" role="alert">{error}</p>
@@ -98,11 +118,9 @@ export default function JlptContentLesson() {
                     <p className="mt-1 text-[var(--mut)]">
                       Nội dung phía trên chỉ là văn bản; chưa có dạng bài và đáp án để hiển thị.
                     </p>
-                    {account?.role === "ADMIN" && (
-                      <Link to={adminPath} className="mt-2 inline-block font-bold text-[var(--acc)]">
-                        Mở quản lý để thêm câu hỏi
-                      </Link>
-                    )}
+                    {account?.role === "ADMIN" ? (
+                      <p className="mt-2 text-[var(--mut)]">Thêm câu hỏi trong file dữ liệu bài tập JLPT N5.</p>
+                    ) : null}
                   </div>
                 </div>
               )

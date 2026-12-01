@@ -106,11 +106,6 @@ export default function AdminLessons() {
     <>
       <Head title="Quản trị bài học" sub="Tạo bài mới hoặc chọn một bài để chỉnh sửa nội dung." />
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        {meta.code === "ja" && (
-          <Link to="/ja/admin/vocabulary" className="font-bold text-[var(--acc)]">
-            Quản lý từ vựng JLPT
-          </Link>
-        )}
         <label className="grid gap-1 text-sm font-bold">
           Ngôn ngữ
           <select

@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import Head from "../components/Head";
 import { api } from "../api/client";
+import { N5_GRAMMAR_SUMMARIES } from "../data/jlpt/grammar";
+import { N5_EXERCISE_SUMMARIES } from "../data/jlpt/n5/exercises";
+import { getVocabularyWords } from "../data/jlpt/vocabulary";
 import type { JlptContentCategory, JlptContentSummary, JlptSectionCategory, VocabularyWord } from "../types";
 import { useAccount } from "../auth/AccountContext";
 import { useLang } from "../useLang";
@@ -30,13 +33,26 @@ export default function JlptCategoryPath() {
     let active = true;
     setLoading(true);
     setError("");
-    const request = category === "vocabulary"
-      ? api.getVocabulary(meta.code, "N5").then((result) => {
-        if (active) setWords(result);
-      })
-      : api.getJlptContentLessons(meta.code, category).then((result) => {
-        if (active) setLessons(result);
-      });
+    setWords([]);
+    setLessons([]);
+    if (category === "exercises") {
+      setLessons(N5_EXERCISE_SUMMARIES);
+      setLoading(false);
+      return () => { active = false; };
+    }
+    if (category === "vocabulary") {
+      setWords(getVocabularyWords("N5"));
+      setLoading(false);
+      return () => { active = false; };
+    }
+    if (category === "grammar") {
+      setLessons(N5_GRAMMAR_SUMMARIES);
+      setLoading(false);
+      return () => { active = false; };
+    }
+    const request = api.getJlptContentLessons(meta.code, category).then((result) => {
+      if (active) setLessons(result);
+    });
     request.catch((reason: unknown) => {
       if (!active) return;
       setWords([]);
@@ -57,17 +73,16 @@ export default function JlptCategoryPath() {
     wordCounts.set(word.lessonNumber, (wordCounts.get(word.lessonNumber) ?? 0) + 1);
   }
   const vocabularyLessons = [...new Set([...N5_LESSONS, ...wordCounts.keys()])].sort((a, b) => a - b);
-  const nextVocabularyLesson = N5_LESSONS.find((lesson) => !wordCounts.has(lesson)) ?? 26;
   const hasItems = category === "vocabulary" ? vocabularyLessons.length > 0 : lessons.length > 0;
-  const adminLink = category === "vocabulary"
-    ? `/ja/admin/vocabulary?level=N5&lesson=${nextVocabularyLesson}`
-    : `/ja/admin/jlpt-content?category=${category}&lesson=1`;
+  const adminLink = category === "reading" || category === "listening"
+    ? `/ja/admin/jlpt-content?category=${category}&lesson=1`
+    : null;
 
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Link to="/ja/path/jlpt/N5" className="font-bold text-[var(--acc)]">← Lộ trình JLPT N5</Link>
-        {account?.role === "ADMIN" && (
+        {account?.role === "ADMIN" && adminLink && (
           <Link to={adminLink} className="font-bold text-[var(--acc)]">Quản lý {section?.title.toLowerCase()}</Link>
         )}
       </div>
@@ -83,7 +98,7 @@ export default function JlptCategoryPath() {
       ) : !hasItems ? (
         <div className="rounded-xl bg-[var(--bg)] p-4 text-sm text-[var(--mut)]">
           <p>Mục này chưa có bài học.</p>
-          {account?.role === "ADMIN" && (
+          {account?.role === "ADMIN" && adminLink && (
             <Link to={adminLink} className="mt-2 inline-block font-bold text-[var(--acc)]">
               Tạo bài đầu tiên
             </Link>

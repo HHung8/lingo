@@ -16,7 +16,6 @@ import JlptCategoryPath from "./pages/JlptCategoryPath";
 import JlptContentLesson from "./pages/JlptContentLesson";
 import AdminJlptContent from "./pages/AdminJlptContent";
 import Vocabulary from "./pages/Vocabulary";
-import AdminVocabulary from "./pages/AdminVocabulary";
 
 export default function App() {
   return (
@@ -44,7 +43,6 @@ export default function App() {
         <Route path="quiz" element={<Quiz />} />
         <Route path="account" element={<AccountPage />} />
         <Route path="admin" element={<AdminLessons />} />
-        <Route path="admin/vocabulary" element={<AdminVocabulary />} />
         <Route path="admin/jlpt-content" element={<AdminJlptContent />} />
         <Route path="*" element={<Home />} />
       </Route>
