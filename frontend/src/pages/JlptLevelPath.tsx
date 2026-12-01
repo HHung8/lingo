@@ -5,6 +5,7 @@ import type { JlptLevel, JlptSectionCategory } from "../types";
 import { useLang } from "../useLang";
 
 const JLPT_LEVELS: JlptLevel[] = ["N5", "N4", "N3", "N2", "N1"];
+const N4_LESSONS = Array.from({ length: 25 }, (_, index) => index + 26);
 const N5_SECTIONS: { category: JlptSectionCategory; title: string; description: string }[] = [
   { category: "vocabulary", title: "Từ vựng", description: "Học từ theo từng bài" },
   { category: "grammar", title: "Ngữ pháp", description: "Các điểm ngữ pháp N5" },
@@ -52,7 +53,7 @@ export default function JlptLevelPath() {
   for (const word of words) {
     wordCounts.set(word.lessonNumber, (wordCounts.get(word.lessonNumber) ?? 0) + 1);
   }
-  const lessonNumbers = [...wordCounts.keys()].sort((a, b) => a - b);
+  const lessonNumbers = level === "N4" ? N4_LESSONS : [...wordCounts.keys()].sort((a, b) => a - b);
 
   return (
     <>

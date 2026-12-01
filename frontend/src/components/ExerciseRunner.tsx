@@ -42,7 +42,13 @@ function answerText(section: ExerciseSection, question: ExerciseQuestion) {
   return question.answer;
 }
 
-export default function ExerciseRunner({ exerciseSet }: { exerciseSet: ExerciseSet }) {
+export default function ExerciseRunner({
+  exerciseSet,
+  onFinish,
+}: {
+  exerciseSet: ExerciseSet;
+  onFinish?: () => void;
+}) {
   const sections = exerciseSet.sections;
   const [activeSection, setActiveSection] = useState(0);
   const [activeQuestion, setActiveQuestion] = useState(0);
@@ -128,6 +134,7 @@ export default function ExerciseRunner({ exerciseSet }: { exerciseSet: ExerciseS
       goToQuestion(firstUnanswered.sectionIndex, firstUnanswered.questionIndex);
     } else {
       setFinished(true);
+      onFinish?.();
     }
   };
 

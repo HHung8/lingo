@@ -3,9 +3,11 @@ import { Link, Navigate, useParams } from "react-router-dom";
 import ExerciseRunner from "../components/ExerciseRunner";
 import Head from "../components/Head";
 import GrammarContent from "../components/GrammarContent";
+import ListeningPractice from "../components/ListeningPractice";
 import { api } from "../api/client";
 import { getN5GrammarLesson } from "../data/jlpt/grammar";
 import { getN5ExerciseLesson } from "../data/jlpt/n5/exercises";
+import { getN5ReadingLesson } from "../data/jlpt/reading";
 import type { JlptContentCategory, JlptContentLesson } from "../types";
 import { useAccount } from "../auth/AccountContext";
 import { useLang } from "../useLang";
@@ -23,7 +25,9 @@ export default function JlptContentLesson() {
   const { account } = useAccount();
   const category = CATEGORIES.find((item) => item.category === categoryParam);
   const id = lessonId ?? "";
-  const validId = category?.category === "exercises" || category?.category === "grammar"
+  const validId = category?.category === "exercises"
+    || category?.category === "grammar"
+    || category?.category === "reading"
     ? /^[1-9]\d*$/.test(id)
     : /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id);
   const [lesson, setLesson] = useState<JlptContentLesson | null>(null);
@@ -46,6 +50,13 @@ export default function JlptContentLesson() {
       const result = getN5GrammarLesson(Number(id));
       setLesson(result);
       if (!result) setError("Không tìm thấy bài ngữ pháp này.");
+      setLoading(false);
+      return () => { active = false; };
+    }
+    if (category.category === "reading") {
+      const result = getN5ReadingLesson(Number(id));
+      setLesson(result);
+      if (!result) setError("Không tìm thấy bài đọc này.");
       setLoading(false);
       return () => { active = false; };
     }
@@ -77,7 +88,7 @@ export default function JlptContentLesson() {
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Link to={categoryPath} className="font-bold text-[var(--acc)]">← Danh sách {category.title.toLowerCase()}</Link>
-        {account?.role === "ADMIN" && category.category !== "exercises" && category.category !== "grammar" && (
+        {account?.role === "ADMIN" && category.category === "listening" && (
           <Link to={adminPath} className="font-bold text-[var(--acc)]">Quản lý nội dung</Link>
         )}
       </div>
@@ -91,7 +102,7 @@ export default function JlptContentLesson() {
             title={`N5 · Bài ${lesson.lessonNumber}: ${lesson.title}`}
             sub={category.title}
           />
-          {lesson.audioUrl && (
+          {lesson.audioUrl && category.category !== "listening" && (
             <audio
               controls
               preload="none"
@@ -104,6 +115,8 @@ export default function JlptContentLesson() {
           <article className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 leading-7 sm:p-6">
             {category.category === "grammar" ? (
               <GrammarContent content={lesson.content} />
+            ) : category.category === "listening" ? (
+              <ListeningPractice lesson={lesson} />
             ) : category.category === "exercises" ? (
               lesson.exerciseSet?.sections?.length ? (
                 <div className="grid gap-5">

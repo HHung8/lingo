@@ -5,18 +5,11 @@ import type { JlptContentCategory, JlptContentLesson, JlptContentSummary } from 
 import { useAccount } from "../auth/AccountContext";
 import { useLang } from "../useLang";
 
-const CATEGORIES: { category: JlptContentCategory; title: string }[] = [
-  { category: "reading", title: "Bài đọc" },
-  { category: "listening", title: "Bài nghe" },
-];
-
 export default function AdminJlptContent() {
   const meta = useLang();
   const { account, adminRequest } = useAccount();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [category, setCategory] = useState<JlptContentCategory>(
-    () => CATEGORIES.find((item) => item.category === searchParams.get("category"))?.category ?? "reading",
-  );
+  const category: JlptContentCategory = "listening";
   const [lessonNumber, setLessonNumber] = useState(() => {
     const lesson = Number(searchParams.get("lesson"));
     return Number.isSafeInteger(lesson) && lesson > 0 ? lesson : 1;
@@ -129,47 +122,21 @@ export default function AdminJlptContent() {
   if (account?.role !== "ADMIN") {
     return (
       <>
-        <Head title="Quản trị bài đọc/nghe JLPT N5" sub="Chỉ tài khoản ADMIN mới có thể quản lý bài đọc và bài nghe." />
+        <Head title="Quản trị bài nghe JLPT N5" sub="Chỉ tài khoản ADMIN mới có thể quản lý bài nghe." />
         <Link to={`/${meta.code}/account`} className="font-bold text-[var(--acc)]">Đến trang tài khoản</Link>
       </>
     );
   }
 
-  const activeCategory = CATEGORIES.find((item) => item.category === category);
   const lessonNumbers = [...new Set(lessons.map((lesson) => lesson.lessonNumber))].sort((a, b) => a - b);
   const selectedLesson = lessons.find((lesson) => lesson.lessonNumber === lessonNumber);
 
   return (
     <>
-      <Head title="Quản trị bài đọc/nghe JLPT N5" sub="Tạo, chỉnh sửa hoặc xóa bài đọc và bài nghe." />
+      <Head title="Quản trị bài nghe JLPT N5" sub="Tạo, chỉnh sửa hoặc xóa bài nghe." />
       <div className="mb-5 flex flex-wrap gap-3">
         <Link to="/ja/path/jlpt/N5" className="font-bold text-[var(--acc)]">Xem lộ trình N5</Link>
         <Link to="/ja/admin" className="font-bold text-[var(--acc)]">Quản lý bài học khác</Link>
-      </div>
-
-      <div className="mb-5 grid grid-cols-2 gap-2" role="group" aria-label="Chọn mục nội dung">
-        {CATEGORIES.map((item) => (
-          <button
-            key={item.category}
-            type="button"
-            aria-pressed={category === item.category}
-            disabled={saving || loadingEditId !== null}
-            onClick={() => {
-              setCategory(item.category);
-              setSearchParams({ category: item.category, lesson: "1" }, { replace: true });
-              setLessonNumber(1);
-              resetForm();
-              setNotice("");
-            }}
-            className={`min-h-11 cursor-pointer rounded-lg border px-3 text-sm font-bold disabled:cursor-default disabled:opacity-50 ${
-              category === item.category
-                ? "border-[var(--acc)] bg-[var(--acc)] text-[var(--onacc)]"
-                : "border-[var(--line)] bg-[var(--card)] hover:border-[var(--acc)]"
-            }`}
-          >
-            {item.title}
-          </button>
-        ))}
       </div>
 
       <div className="mb-5 flex flex-wrap items-end gap-3">
@@ -216,9 +183,7 @@ export default function AdminJlptContent() {
       {notice && <p className="mb-4 rounded-xl bg-[var(--okbg)] p-3 text-sm text-[var(--ok)]" role="status">{notice}</p>}
 
       <form onSubmit={submit} className="mb-6 grid gap-3 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5">
-        <h2 className="text-lg font-bold">
-          {editingId ? "Chỉnh sửa bài học" : `Thêm bài ${lessonNumber} · ${activeCategory?.title}`}
-        </h2>
+        <h2 className="text-lg font-bold">{editingId ? "Chỉnh sửa bài nghe" : `Thêm bài nghe ${lessonNumber}`}</h2>
         <label className="grid gap-1 text-sm font-semibold">
           Tiêu đề bài học
           <input
@@ -260,7 +225,7 @@ export default function AdminJlptContent() {
             disabled={saving || loading || lessonNumber < 1}
             className="min-h-11 cursor-pointer rounded-xl border border-[var(--acc)] bg-[var(--acc)] px-5 font-bold text-[var(--onacc)] disabled:opacity-50"
           >
-            {saving ? "Đang lưu..." : editingId ? "Lưu thay đổi" : "Thêm bài"}
+            {saving ? "Đang lưu..." : editingId ? "Lưu thay đổi" : "Thêm bài nghe"}
           </button>
           {editingId && (
             <button type="button" onClick={resetForm} className="min-h-11 cursor-pointer rounded-xl border border-[var(--line)] bg-[var(--card)] px-5 font-bold">
@@ -271,7 +236,7 @@ export default function AdminJlptContent() {
       </form>
 
       <section>
-        <h2 className="mb-3 text-lg font-bold">{activeCategory?.title} · Bài {lessonNumber}</h2>
+        <h2 className="mb-3 text-lg font-bold">Bài nghe · Bài {lessonNumber}</h2>
         {loading ? <p className="text-sm text-[var(--mut)]">Đang tải...</p> : error ? null : !selectedLesson ? (
           <p className="rounded-xl bg-[var(--bg)] p-4 text-sm text-[var(--mut)]">Chưa có nội dung cho bài này.</p>
         ) : (

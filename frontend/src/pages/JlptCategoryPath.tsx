@@ -4,6 +4,7 @@ import Head from "../components/Head";
 import { api } from "../api/client";
 import { N5_GRAMMAR_SUMMARIES } from "../data/jlpt/grammar";
 import { N5_EXERCISE_SUMMARIES } from "../data/jlpt/n5/exercises";
+import { N5_READING_SUMMARIES } from "../data/jlpt/reading";
 import { getVocabularyWords } from "../data/jlpt/vocabulary";
 import type { JlptContentCategory, JlptContentSummary, JlptSectionCategory, VocabularyWord } from "../types";
 import { useAccount } from "../auth/AccountContext";
@@ -50,6 +51,11 @@ export default function JlptCategoryPath() {
       setLoading(false);
       return () => { active = false; };
     }
+    if (category === "reading") {
+      setLessons(N5_READING_SUMMARIES);
+      setLoading(false);
+      return () => { active = false; };
+    }
     const request = api.getJlptContentLessons(meta.code, category).then((result) => {
       if (active) setLessons(result);
     });
@@ -74,7 +80,7 @@ export default function JlptCategoryPath() {
   }
   const vocabularyLessons = [...new Set([...N5_LESSONS, ...wordCounts.keys()])].sort((a, b) => a - b);
   const hasItems = category === "vocabulary" ? vocabularyLessons.length > 0 : lessons.length > 0;
-  const adminLink = category === "reading" || category === "listening"
+  const adminLink = category === "listening"
     ? `/ja/admin/jlpt-content?category=${category}&lesson=1`
     : null;
 
