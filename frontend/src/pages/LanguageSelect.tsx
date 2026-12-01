@@ -1,11 +1,11 @@
 import { useNavigate } from "react-router-dom";
-import { LANG_LIST } from "../data/content";
+import { ACTIVE_LANGUAGES } from "../data/content";
 import { setLanguagePreference } from "../languagePreference";
 
 export default function LanguageSelect() {
   const navigate = useNavigate();
 
-  const chooseLanguage = (lang: (typeof LANG_LIST)[number]["code"]) => {
+  const chooseLanguage = (lang: (typeof ACTIVE_LANGUAGES)[number]["code"]) => {
     setLanguagePreference(lang);
     navigate(`/${lang}`, { replace: true });
   };
@@ -15,9 +15,9 @@ export default function LanguageSelect() {
       <section className="w-full max-w-2xl">
         <p className="mb-2 text-sm font-bold uppercase tracking-wide text-[var(--acc)]">Lingo</p>
         <h1 className="text-3xl font-extrabold sm:text-4xl">Bạn muốn học ngôn ngữ nào?</h1>
-        <p className="mt-2 text-[var(--mut)]">Chọn một ngôn ngữ để bắt đầu. Bạn có thể đổi lại bất cứ lúc nào.</p>
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
-          {LANG_LIST.map((lang) => (
+        <p className="mt-2 text-[var(--mut)]">Hiện tại chỉ hỗ trợ học tiếng Nhật. Tiếng Anh sẽ được bổ sung sau.</p>
+        <div className="mt-6 grid gap-4">
+          {ACTIVE_LANGUAGES.map((lang) => (
             <button
               key={lang.code}
               type="button"

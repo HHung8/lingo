@@ -1,6 +1,6 @@
 import { Link, Navigate, NavLink, Outlet, useLocation, useParams } from "react-router-dom";
 import { useEffect } from "react";
-import { getMeta, LANG_LIST } from "../data/content";
+import { ACTIVE_LANGUAGES, getMeta } from "../data/content";
 import type { LangMeta } from "../types";
 import { useAccount } from "../auth/AccountContext";
 import { getLanguagePreference, setLanguagePreference } from "../languagePreference";
@@ -14,29 +14,22 @@ const navItemClass = (isActive: boolean) => `flex min-h-14 flex-1 flex-col items
 function LangSwitch({ meta, section }: { meta: LangMeta; section: string }) {
   return (
     <div className="mb-5 flex gap-1 rounded-xl bg-[var(--line)] p-1" role="group" aria-label="Chọn ngôn ngữ">
-      {LANG_LIST.map((l) => (
-        <Link
-          key={l.code}
-          to={`/${l.code}${section}`}
-          onClick={(event) => {
-            if (l.code === meta.code) {
-              event.preventDefault();
-              return;
-            }
-            if (!window.confirm(`Bạn đang học ${meta.native}. Bạn có chắc muốn chuyển sang ${l.native} không?`)) {
-              event.preventDefault();
-              return;
-            }
-            setLanguagePreference(l.code);
-          }}
-          aria-current={l.code === meta.code ? "true" : undefined}
-          className={`flex min-h-10 flex-1 items-center justify-center rounded-lg px-2 text-sm font-bold no-underline transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--acc)] ${
-            l.code === meta.code
-              ? "bg-[var(--card)] text-[var(--ink)]"
-              : "text-[var(--mut)] hover:text-[var(--ink)]"
-          }`}
+      {ACTIVE_LANGUAGES.map((language) => language.code === meta.code ? (
+        <span
+          key={language.code}
+          aria-current="true"
+          className="flex min-h-10 flex-1 items-center justify-center rounded-lg bg-[var(--card)] px-2 text-sm font-bold text-[var(--ink)]"
         >
-          {l.native}
+          {language.native}
+        </span>
+      ) : (
+        <Link
+          key={language.code}
+          to={`/${language.code}${section}`}
+          onClick={() => setLanguagePreference(language.code)}
+          className="flex min-h-10 flex-1 items-center justify-center rounded-lg px-2 text-sm font-bold text-[var(--mut)] no-underline transition-colors hover:text-[var(--ink)] motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--acc)]"
+        >
+          {language.native}
         </Link>
       ))}
     </div>
@@ -79,6 +72,7 @@ export default function Layout() {
   }, [pathname]);
 
   if (!meta) return <Navigate to="/ja" replace />;
+  if (meta.code !== "ja") return <Navigate to="/ja" replace />;
   const languagePreference = getLanguagePreference();
   if (!languagePreference) return <Navigate to="/" replace />;
   if (languagePreference !== meta.code) return <Navigate to={`/${languagePreference}`} replace />;

@@ -10,8 +10,9 @@ import lesson08 from "./n5/lesson-08";
 import lesson09 from "./n5/lesson-09";
 import lesson10 from "./n5/lesson-10";
 import lesson11 from "./n5/lesson-11";
+import lesson12 from "./n5/lesson-12";
 
-const lessons: JlptContentLesson[] = [lesson01, lesson02, lesson03, lesson04, lesson05, lesson06, lesson07, lesson08, lesson09, lesson10, lesson11];
+const lessons: JlptContentLesson[] = [lesson01, lesson02, lesson03, lesson04, lesson05, lesson06, lesson07, lesson08, lesson09, lesson10, lesson11, lesson12];
 
 export const N5_GRAMMAR_SUMMARIES: JlptContentSummary[] = lessons.map((lesson) => ({
   id: lesson.id,

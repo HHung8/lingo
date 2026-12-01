@@ -2,7 +2,6 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import Home from "./pages/Home";
 import Path from "./pages/Path";
-import Cards from "./pages/Cards";
 import Quiz from "./pages/Quiz";
 import AccountPage from "./pages/Account";
 import Kana from "./pages/Kana";
@@ -16,6 +15,7 @@ import JlptCategoryPath from "./pages/JlptCategoryPath";
 import JlptContentLesson from "./pages/JlptContentLesson";
 import AdminJlptContent from "./pages/AdminJlptContent";
 import Vocabulary from "./pages/Vocabulary";
+import Kanji from "./pages/Kanji";
 
 export default function App() {
   return (
@@ -33,13 +33,14 @@ export default function App() {
         <Route path="kana/:script" element={<Kana />} />
         <Route path="lesson/:lessonId" element={<Lesson />} />
         <Route path="path/jlpt/:level" element={<JlptLevelPath />} />
+        <Route path="path/jlpt/:level/kanji" element={<Kanji />} />
+        <Route path="cards/:level" element={<Kanji />} />
+        <Route path="cards" element={<Kanji />} />
         <Route path="path/jlpt/:level/section/:category" element={<JlptCategoryPath />} />
         <Route path="path/jlpt/:level/section/:category/lesson/:lessonId" element={<JlptContentLesson />} />
         <Route path="path/jlpt/:level/lesson/:lesson" element={<Vocabulary />} />
-        <Route path="cards/:level" element={<Cards />} />
         <Route path="path/vocabulary" element={<Vocabulary />} />
         <Route path="vocabulary" element={<Vocabulary />} />
-        <Route path="cards" element={<Cards />} />
         <Route path="quiz" element={<Quiz />} />
         <Route path="account" element={<AccountPage />} />
         <Route path="admin" element={<AdminLessons />} />

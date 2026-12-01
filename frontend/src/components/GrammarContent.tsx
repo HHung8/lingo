@@ -10,6 +10,36 @@ type GrammarBlock = {
   body: string[];
 };
 
+type LineGroup =
+  | { type: "table"; key: number; rows: string[][] }
+  | { type: "line"; key: number; line: string };
+
+const tableHeaderLabels = new Set([
+  "từ",
+  "tiếng nhật",
+  "nghĩa",
+  "hiragana",
+  "cách đọc",
+  "số lượng",
+  "số lần",
+  "dạng",
+  "cấu trúc",
+  "ví dụ",
+  "loại từ",
+  "mẫu câu",
+  "ý nghĩa",
+  "cách dùng",
+  "vị trí",
+  "trợ từ",
+  "chức năng",
+  "khoảng",
+  "thời gian",
+  "đơn vị",
+  "stt",
+  "từ tiếng nhật",
+  "từ chỉ vị trí",
+]);
+
 const sectionLabels = [
   "Ý nghĩa",
   "Dùng để",
@@ -72,10 +102,71 @@ function parseContent(content: string): { intro: string[]; blocks: GrammarBlock[
 function Lines({ lines, examples = false }: { lines: string[]; examples?: boolean }) {
   const items = lines.filter((line) => line.trim());
   if (items.length === 0) return null;
+  const groups: LineGroup[] = [];
+
+  for (let index = 0; index < items.length;) {
+    const cells = items[index].trim().split(/\t+/).map((cell) => cell.trim());
+    if (cells.length >= 2) {
+      const rows = [cells];
+      let nextIndex = index + 1;
+      while (nextIndex < items.length) {
+        const nextCells = items[nextIndex].trim().split(/\t+/).map((cell) => cell.trim());
+        if (nextCells.length !== cells.length) break;
+        rows.push(nextCells);
+        nextIndex += 1;
+      }
+      if (rows.length >= 2) {
+        groups.push({ type: "table", key: index, rows });
+        index = nextIndex;
+        continue;
+      }
+    }
+
+    groups.push({ type: "line", key: index, line: items[index] });
+    index += 1;
+  }
 
   return (
     <div className="grid gap-2">
-      {items.map((line, index) => {
+      {groups.map((group) => {
+        if (group.type === "table") {
+          const hasHeader = group.rows[0].every((cell) => tableHeaderLabels.has(cell.toLocaleLowerCase()));
+          const rows = hasHeader ? group.rows.slice(1) : group.rows;
+          return (
+            <div key={group.key} className="overflow-x-auto rounded-xl border border-[var(--line)] bg-[var(--card)]">
+              <table className="w-full border-collapse text-left text-sm">
+                {hasHeader && (
+                  <thead className="bg-[var(--line)]/60 text-[var(--ink)]">
+                    <tr>
+                      {group.rows[0].map((cell, index) => (
+                        <th key={index} scope="col" className="border-b border-[var(--line)] px-3 py-2 font-bold sm:px-4">
+                          {cell}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                )}
+                <tbody>
+                  {rows.map((row, rowIndex) => (
+                    <tr key={rowIndex} className="odd:bg-[var(--bg)]/50">
+                      {row.map((cell, cellIndex) => cellIndex === 0 && !hasHeader ? (
+                        <th key={cellIndex} scope="row" className="border-b border-r border-[var(--line)] px-3 py-2 font-semibold sm:px-4">
+                          {cell}
+                        </th>
+                      ) : (
+                        <td key={cellIndex} className="border-b border-r border-[var(--line)] px-3 py-2 last:border-r-0 sm:px-4">
+                          {cell}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        }
+
+        const { line } = group;
         const text = line.trim().replace(/^[-•]\s*/, "");
         const pair = text.split(/\t+|\s{2,}/, 2);
         const isPair = pair.length === 2;
@@ -83,7 +174,7 @@ function Lines({ lines, examples = false }: { lines: string[]; examples?: boolea
 
         if (isPair && examples) {
           return (
-            <div key={index} className="grid gap-1 rounded-xl bg-[var(--card)]/70 px-3 py-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:gap-4">
+            <div key={group.key} className="grid gap-1 rounded-xl bg-[var(--card)]/70 px-3 py-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:gap-4">
               <span className="font-semibold">{pair[0]}</span>
               <span className="text-[var(--mut)]">{pair[1]}</span>
             </div>
@@ -91,12 +182,12 @@ function Lines({ lines, examples = false }: { lines: string[]; examples?: boolea
         }
 
         return isList ? (
-          <div key={index} className="flex gap-2">
+          <div key={group.key} className="flex gap-2">
             <span className="text-[var(--acc)]" aria-hidden="true">•</span>
             <span>{text}</span>
           </div>
         ) : (
-          <p key={index} className="whitespace-pre-wrap">{line}</p>
+          <p key={group.key} className="whitespace-pre-wrap">{line}</p>
         );
       })}
     </div>

@@ -15,6 +15,8 @@ export const LANG_LIST: LangMeta[] = [
   },
 ];
 
+export const ACTIVE_LANGUAGES = LANG_LIST.filter((language) => language.code === "ja");
+
 interface Content { units: Unit[]; deck: Card[]; quiz: Question[]; lessons: Lesson[] }
 
 export const CONTENT: Record<Lang, Content> = {
