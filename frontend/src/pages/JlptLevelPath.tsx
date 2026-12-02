@@ -14,6 +14,8 @@ const N5_SECTIONS: { category: JlptSectionCategory; title: string; description: 
   { category: "exercises", title: "Bài tập", description: "Ôn tập và thực hành" },
 ];
 
+const TRANSLATE_CARD = { title: "Dịch Nhật ↔ Việt", description: "Dịch câu bất kỳ khi đang học" };
+
 export default function JlptLevelPath() {
   const { level: levelParam } = useParams();
   const meta = useLang();
@@ -43,6 +45,16 @@ export default function JlptLevelPath() {
               <span className="text-lg font-bold text-[var(--acc)]" aria-hidden="true">→</span>
             </Link>
           ))}
+          <Link
+            to="/ja/translate"
+            className="flex items-center justify-between gap-4 rounded-2xl border border-dashed border-[var(--acc)] bg-[var(--card)] p-4 text-inherit no-underline transition-colors hover:bg-[var(--bg)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--acc)] sm:px-5"
+          >
+            <div>
+              <b className="text-base">{TRANSLATE_CARD.title}</b>
+              <p className="mt-1 text-sm text-[var(--mut)]">{TRANSLATE_CARD.description}</p>
+            </div>
+            <span className="text-lg font-bold text-[var(--acc)]" aria-hidden="true">→</span>
+          </Link>
         </div>
       </>
     );

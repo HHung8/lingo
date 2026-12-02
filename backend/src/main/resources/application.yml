@@ -17,3 +17,7 @@ app:
   cors:
     allowed-origins: ${CORS_ORIGINS:http://localhost:5173,https://lingoodaily.vercel.app,https://lingoo-ten.vercel.app,https://lingoo-git-main-hungs-projects-948ca928.vercel.app,https://lingoo-bhx98l7g1-hungs-projects-948ca928.vercel.app}
     allowed-origin-patterns: ${CORS_ORIGIN_PATTERNS:https://lingoo-learn-*-hungs-projects-948ca928.vercel.app}
+  translate:
+    provider: ${TRANSLATE_PROVIDER:mymemory}
+    mymemory-email: ${MYMEMORY_EMAIL:}
+    requests-per-minute: ${TRANSLATE_RATE_LIMIT:10}

@@ -77,6 +77,15 @@ export default function Layout() {
   if (!languagePreference) return <Navigate to="/" replace />;
   if (languagePreference !== meta.code) return <Navigate to={`/${languagePreference}`} replace />;
   const section = pathname.replace(`/${meta.code}`, "");
+  const translateTab = (
+    <NavLink
+      to={`/${meta.code}/translate`}
+      className={({ isActive }) => navItemClass(isActive)}
+    >
+      <span className="w-6 text-center font-[var(--disp)] text-xl" aria-hidden="true">訳</span>
+      Dịch
+    </NavLink>
+  );
   const accountTab = (
     <NavLink
       to={`/${meta.code}/account`}
@@ -97,6 +106,7 @@ export default function Layout() {
           </div>
           <LangSwitch meta={meta} section={section} />
           <Tabs meta={meta} />
+          {translateTab}
           {accountTab}
         </nav>
         <main id="view" className="mx-auto w-full max-w-[1120px] px-4 pt-6 pb-28 sm:px-6 md:px-10 md:pt-9 md:pb-14 lg:px-12 xl:px-14">
@@ -123,6 +133,7 @@ export default function Layout() {
         aria-label="Điều hướng"
       >
         <Tabs meta={meta} />
+        {translateTab}
         {accountTab}
       </nav>
     </div>

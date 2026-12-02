@@ -11,6 +11,7 @@ import { getN5ReadingLesson } from "../data/jlpt/reading";
 import type { JlptContentCategory, JlptContentLesson } from "../types";
 import { useAccount } from "../auth/AccountContext";
 import { useLang } from "../useLang";
+import Translator from "../components/Translator";
 
 const CATEGORIES: { category: JlptContentCategory; title: string }[] = [
   { category: "grammar", title: "Ngữ pháp" },
@@ -141,6 +142,10 @@ export default function JlptContentLesson() {
               <div className="whitespace-pre-wrap">{lesson.content || "Bài học chưa có nội dung."}</div>
             )}
           </article>
+           <details className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4">
+            <summary className="cursor-pointer font-bold text-[var(--acc)]">Dịch nhanh</summary>
+            <div className="mt-3"><Translator /></div>
+          </details>
         </>
       )}
     </>

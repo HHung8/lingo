@@ -99,4 +99,9 @@ public final class Dto {
     public record ReviewRequest(boolean known) {}
     public record StudyRequest(@NotBlank String lang, @Min(1) @Max(600) int minutes) {}
     public record Summary(int streakDays, int minutesToday, int dailyGoalMinutes) {}
+
+    public record TranslateRequest(
+            @NotBlank @Size(max = 500) String text,
+            @Pattern(regexp = "auto|ja-vi|vi-ja") String direction) {}
+    public record TranslateResponse(String translation, String reading, String direction) {}
 }
