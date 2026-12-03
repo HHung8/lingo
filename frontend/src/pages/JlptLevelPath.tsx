@@ -5,8 +5,8 @@ import type { JlptLevel, JlptSectionCategory } from "../types";
 import { useLang } from "../useLang";
 
 const JLPT_LEVELS: JlptLevel[] = ["N5", "N4", "N3", "N2", "N1"];
-const N4_LESSONS = Array.from({ length: 25 }, (_, index) => index + 26);
-const N5_SECTIONS: { category: JlptSectionCategory; title: string; description: string }[] = [
+// const N4_LESSONS = Array.from({ length: 25 }, (_, index) => index + 26);
+const getSections: { category: JlptSectionCategory; title: string; description: string }[] = [
   { category: "vocabulary", title: "Từ vựng", description: "Học từ theo từng bài" },
   { category: "grammar", title: "Ngữ pháp", description: "Các điểm ngữ pháp N5" },
   { category: "reading", title: "Bài đọc", description: "Luyện đọc hiểu" },
@@ -24,18 +24,18 @@ export default function JlptLevelPath() {
   if (meta.code !== "ja") return <Navigate to={`/${meta.code}/path`} replace />;
   if (!level) return <Navigate to="/ja/path" replace />;
 
-  if (level === "N5") {
+  if (level === "N5" || level === "N4") {
     return (
       <>
         <Link to="/ja/path" className="mb-4 inline-block font-bold text-[var(--acc)]">
           ← Tất cả cấp độ JLPT
         </Link>
-        <Head title="Lộ trình JLPT N5" sub="Chọn một mục để xem riêng danh sách bài học." />
+        <Head title={`Lộ trình JLPT ${level}`} sub="Chọn một mục để xem riêng danh sách bài học." />
         <div className="grid gap-3 sm:grid-cols-2">
-          {N5_SECTIONS.map(({ category, title, description }) => (
+          {getSections.map(({ category, title, description }) => (
             <Link
               key={category}
-              to={`/ja/path/jlpt/N5/section/${category}`}
+              to={`/ja/path/jlpt/${level}/section/${category}`}
               className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 text-inherit no-underline transition-colors hover:border-[var(--acc)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--acc)] sm:px-5"
             >
               <div>
@@ -65,7 +65,8 @@ export default function JlptLevelPath() {
   for (const word of words) {
     wordCounts.set(word.lessonNumber, (wordCounts.get(word.lessonNumber) ?? 0) + 1);
   }
-  const lessonNumbers = level === "N4" ? N4_LESSONS : [...wordCounts.keys()].sort((a, b) => a - b);
+  // const lessonNumbers = level === "N4" ? N4_LESSONS : [...wordCounts.keys()].sort((a, b) => a - b);
+  const lessonNumbers = [...wordCounts.keys()].sort((a, b) => a - b);
 
   return (
     <>

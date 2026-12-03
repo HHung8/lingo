@@ -29,6 +29,7 @@ export interface JlptContentLesson {
   content: string;
   audioUrl: string;
   exerciseSet: ExerciseSet;
+  reading?: ReadingContent;
 }
 export interface JlptContentSummary {
   id: string;
@@ -77,4 +78,20 @@ export interface LangMeta {
   quizTitle: string;
   quizPrompt: string;
   quizSub: string;
+}
+
+
+export interface ReadingVocab {
+  word: string;          // dạng từ điển, ví dụ "書く"
+  reading: string;       // "かく"
+  romaji?: string;       // "kaku"
+  level?: JlptLevel;     // "N5"
+  pos?: string;          // loại từ / Hán Việt, ví dụ "THƯ"
+  meanings: string[];
+  forms?: string[];      // dạng xuất hiện trong bài: ["書いた"]
+}
+
+export interface ReadingContent {
+  paragraphs: { ja: string; vi?: string }[];
+  vocab: ReadingVocab[];
 }

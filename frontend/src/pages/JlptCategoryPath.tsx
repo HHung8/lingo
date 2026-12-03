@@ -6,11 +6,15 @@ import { N5_GRAMMAR_SUMMARIES } from "../data/jlpt/grammar";
 import { N5_EXERCISE_SUMMARIES } from "../data/jlpt/n5/exercises";
 import { N5_READING_SUMMARIES } from "../data/jlpt/reading";
 import { getVocabularyWords } from "../data/jlpt/vocabulary";
-import type { JlptContentCategory, JlptContentSummary, JlptSectionCategory, VocabularyWord } from "../types";
+import type { JlptContentSummary, JlptLevel, JlptSectionCategory, VocabularyWord } from "../types";
 import { useAccount } from "../auth/AccountContext";
 import { useLang } from "../useLang";
 
-const N5_LESSONS = Array.from({ length: 25 }, (_, index) => index + 1);
+const JLPT_LEVELS: JlptLevel[] = ["N5", "N4", "N3", "N2", "N1"];
+const VOCAB_LESSONS: Partial<Record<JlptLevel, number[]>> = {
+  N5: Array.from({ length: 25 }, (_, index) => index + 1),
+  N4: Array.from({ length: 25 }, (_, index) => index + 26),
+};
 const SECTIONS: { category: JlptSectionCategory; title: string }[] = [
   { category: "vocabulary", title: "Từ vựng" },
   { category: "grammar", title: "Ngữ pháp" },
@@ -23,6 +27,7 @@ export default function JlptCategoryPath() {
   const { level: levelParam, category: categoryParam } = useParams();
   const meta = useLang();
   const { account } = useAccount();
+  const level = JLPT_LEVELS.find((item) => item === levelParam) ?? null;
   const category = SECTIONS.find((item) => item.category === categoryParam)?.category;
   const [words, setWords] = useState<VocabularyWord[]>([]);
   const [lessons, setLessons] = useState<JlptContentSummary[]>([]);
@@ -30,19 +35,24 @@ export default function JlptCategoryPath() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (meta.code !== "ja" || levelParam !== "N5" || !category) return;
+    if (meta.code !== "ja" || !level || !category) return;
     let active = true;
     setLoading(true);
     setError("");
     setWords([]);
     setLessons([]);
-    if (category === "exercises") {
-      setLessons(N5_EXERCISE_SUMMARIES);
+    if (category === "vocabulary") {
+      setWords(getVocabularyWords(level));
       setLoading(false);
       return () => { active = false; };
     }
-    if (category === "vocabulary") {
-      setWords(getVocabularyWords("N5"));
+    if (level !== "N5") {
+      // N4 và các cấp khác: chưa có dữ liệu ngữ pháp/đọc/nghe/bài tập
+      setLoading(false);
+      return () => { active = false; };
+    }
+    if (category === "exercises") {
+      setLessons(N5_EXERCISE_SUMMARIES);
       setLoading(false);
       return () => { active = false; };
     }
@@ -68,17 +78,18 @@ export default function JlptCategoryPath() {
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, [category, levelParam, meta.code]);
+  }, [category, level, meta.code]);
 
   if (meta.code !== "ja") return <Navigate to={`/${meta.code}/path`} replace />;
-  if (levelParam !== "N5" || !category) return <Navigate to="/ja/path/jlpt/N5" replace />;
+  if (!level) return <Navigate to="/ja/path" replace />;
+  if (!category) return <Navigate to={`/ja/path/jlpt/${level}`} replace />;
 
   const section = SECTIONS.find((item) => item.category === category);
   const wordCounts = new Map<number, number>();
   for (const word of words) {
     wordCounts.set(word.lessonNumber, (wordCounts.get(word.lessonNumber) ?? 0) + 1);
   }
-  const vocabularyLessons = [...new Set([...N5_LESSONS, ...wordCounts.keys()])].sort((a, b) => a - b);
+  const vocabularyLessons = [...new Set([...(VOCAB_LESSONS[level] ?? []), ...wordCounts.keys()])].sort((a, b) => a - b);
   const hasItems = category === "vocabulary" ? vocabularyLessons.length > 0 : lessons.length > 0;
   const adminLink = category === "listening"
     ? `/ja/admin/jlpt-content?category=${category}&lesson=1`
@@ -87,14 +98,14 @@ export default function JlptCategoryPath() {
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <Link to="/ja/path/jlpt/N5" className="font-bold text-[var(--acc)]">← Lộ trình JLPT N5</Link>
+        <Link to={`/ja/path/jlpt/${level}`} className="font-bold text-[var(--acc)]">← Lộ trình JLPT {level}</Link>
         {account?.role === "ADMIN" && adminLink && (
           <Link to={adminLink} className="font-bold text-[var(--acc)]">Quản lý {section?.title.toLowerCase()}</Link>
         )}
       </div>
       <Head
-        title={`JLPT N5 · ${section?.title}`}
-        sub={`Danh sách bài học ${section?.title.toLowerCase()} riêng cho cấp độ N5.`}
+        title={`JLPT ${level} · ${section?.title}`}
+        sub={`Danh sách bài học ${section?.title.toLowerCase()} riêng cho cấp độ ${level}.`}
       />
 
       {error ? (
@@ -117,7 +128,7 @@ export default function JlptCategoryPath() {
             return (
               <Link
                 key={lesson}
-                to={`/ja/path/jlpt/N5/lesson/${lesson}`}
+                to={`/ja/path/jlpt/${level}/lesson/${lesson}`}
                 className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 text-inherit no-underline transition-colors hover:border-[var(--acc)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--acc)]"
               >
                 <div>
@@ -136,7 +147,7 @@ export default function JlptCategoryPath() {
           {lessons.map((lesson) => (
             <Link
               key={lesson.id}
-              to={`/ja/path/jlpt/N5/section/${category}/lesson/${lesson.id}`}
+              to={`/ja/path/jlpt/${level}/section/${category}/lesson/${lesson.id}`}
               className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 text-inherit no-underline transition-colors hover:border-[var(--acc)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--acc)]"
             >
               <div>

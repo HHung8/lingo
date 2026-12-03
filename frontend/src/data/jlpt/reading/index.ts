@@ -1,7 +1,7 @@
 import type { JlptContentLesson, JlptContentSummary } from "../../../types";
-import lesson01 from "./n5/lesson-01";
+import lesson02 from "./n5/lesson-02";
 
-const lessons: JlptContentLesson[] = [lesson01];
+const lessons: JlptContentLesson[] = [lesson02];
 
 export const N5_READING_SUMMARIES: JlptContentSummary[] = lessons.map((lesson) => ({
   id: lesson.id,

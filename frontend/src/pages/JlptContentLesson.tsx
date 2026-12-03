@@ -8,11 +8,13 @@ import { api } from "../api/client";
 import { getN5GrammarLesson } from "../data/jlpt/grammar";
 import { getN5ExerciseLesson } from "../data/jlpt/n5/exercises";
 import { getN5ReadingLesson } from "../data/jlpt/reading";
-import type { JlptContentCategory, JlptContentLesson } from "../types";
+import type { JlptContentCategory, JlptContentLesson, JlptLevel } from "../types";
 import { useAccount } from "../auth/AccountContext";
 import { useLang } from "../useLang";
 import Translator from "../components/Translator";
+import ReadingViewer from "../components/ReadingViewer";
 
+const JLPT_LEVELS: JlptLevel[] = ["N5", "N4", "N3", "N2", "N1"];
 const CATEGORIES: { category: JlptContentCategory; title: string }[] = [
   { category: "grammar", title: "Ngữ pháp" },
   { category: "reading", title: "Bài đọc" },
@@ -24,6 +26,7 @@ export default function JlptContentLesson() {
   const { level: levelParam, category: categoryParam, lessonId } = useParams();
   const meta = useLang();
   const { account } = useAccount();
+  const level = JLPT_LEVELS.find((item) => item === levelParam) ?? null;
   const category = CATEGORIES.find((item) => item.category === categoryParam);
   const id = lessonId ?? "";
   const validId = category?.category === "exercises"
@@ -36,10 +39,16 @@ export default function JlptContentLesson() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (meta.code !== "ja" || levelParam !== "N5" || !category || !validId) return;
+    if (meta.code !== "ja" || !level || !category || !validId) return;
     let active = true;
     setLoading(true);
     setError("");
+    if (level !== "N5") {
+      setLesson(null);
+      setError(`Chưa có dữ liệu ${level} cho mục này.`);
+      setLoading(false);
+      return () => { active = false; };
+    }
     if (category.category === "exercises") {
       const result = getN5ExerciseLesson(Number(id));
       setLesson(result);
@@ -63,7 +72,7 @@ export default function JlptContentLesson() {
     }
     api.getJlptContentLesson(meta.code, id).then((result) => {
       if (!active) return;
-      if (result.level !== "N5" || result.category !== category.category) {
+      if (result.level !== level || result.category !== category.category) {
         setLesson(null);
         setError("Bài học không thuộc mục này.");
         return;
@@ -77,12 +86,13 @@ export default function JlptContentLesson() {
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, [category, id, levelParam, meta.code, validId]);
+  }, [category, id, level, meta.code, validId]);
 
   if (meta.code !== "ja") return <Navigate to={`/${meta.code}/path`} replace />;
-  if (levelParam !== "N5" || !category || !validId) return <Navigate to="/ja/path/jlpt/N5" replace />;
+  if (!level) return <Navigate to="/ja/path" replace />;
+  if (!category || !validId) return <Navigate to={`/ja/path/jlpt/${level}`} replace />;
 
-  const categoryPath = `/ja/path/jlpt/N5/section/${category.category}`;
+  const categoryPath = `/ja/path/jlpt/${level}/section/${category.category}`;
   const adminPath = `/ja/admin/jlpt-content?category=${category.category}&lesson=${lesson?.lessonNumber ?? 1}`;
 
   return (
@@ -100,7 +110,7 @@ export default function JlptContentLesson() {
       ) : (
         <>
           <Head
-            title={`N5 · Bài ${lesson.lessonNumber}: ${lesson.title}`}
+            title={`${level} · Bài ${lesson.lessonNumber}: ${lesson.title}`}
             sub={category.title}
           />
           {lesson.audioUrl && category.category !== "listening" && (
@@ -133,16 +143,27 @@ export default function JlptContentLesson() {
                       Nội dung phía trên chỉ là văn bản; chưa có dạng bài và đáp án để hiển thị.
                     </p>
                     {account?.role === "ADMIN" ? (
-                      <p className="mt-2 text-[var(--mut)]">Thêm câu hỏi trong file dữ liệu bài tập JLPT N5.</p>
+                      <p className="mt-2 text-[var(--mut)]">Thêm câu hỏi trong file dữ liệu bài tập JLPT {level}.</p>
                     ) : null}
                   </div>
                 </div>
               )
             ) : (
-              <div className="whitespace-pre-wrap">{lesson.content || "Bài học chưa có nội dung."}</div>
+              <div className="grid gap-6">
+                {category.category === "reading" && lesson.reading ? (
+                  <ReadingViewer reading={lesson.reading} />
+                ) : (
+                  <div className="whitespace-pre-wrap">{lesson.content || "Bài học chưa có nội dung."}</div>
+                )}
+                {category.category === "reading" && lesson.exerciseSet?.sections?.length ? (
+                  <div className="border-t border-[var(--line)] pt-5">
+                    <ExerciseRunner exerciseSet={lesson.exerciseSet} />
+                  </div>
+                ) : null}
+              </div>
             )}
           </article>
-           <details className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4">
+          <details className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4">
             <summary className="cursor-pointer font-bold text-[var(--acc)]">Dịch nhanh</summary>
             <div className="mt-3"><Translator /></div>
           </details>
