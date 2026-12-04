@@ -163,10 +163,10 @@ export default function JlptContentLesson() {
               </div>
             )}
           </article>
-          <details className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4">
+          {/* <details className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4">
             <summary className="cursor-pointer font-bold text-[var(--acc)]">Dịch nhanh</summary>
             <div className="mt-3"><Translator /></div>
-          </details>
+          </details> */}
         </>
       )}
     </>

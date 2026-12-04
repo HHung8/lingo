@@ -17,6 +17,7 @@ import AdminJlptContent from "./pages/AdminJlptContent";
 import Vocabulary from "./pages/Vocabulary";
 import Kanji from "./pages/Kanji";
 import Translate from "./pages/Translate";
+import JlptGames from "./pages/JlptGames";
 
 export default function App() {
   return (
@@ -47,6 +48,7 @@ export default function App() {
         <Route path="account" element={<AccountPage />} />
         <Route path="admin" element={<AdminLessons />} />
         <Route path="admin/jlpt-content" element={<AdminJlptContent />} />
+        <Route path="path/jlpt/:level/games" element={<JlptGames />} />
         <Route path="*" element={<Home />} />
       </Route>
       <Route path="*" element={<Navigate to="/ja" replace />} />

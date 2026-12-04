@@ -6,15 +6,13 @@ import { useLang } from "../useLang";
 
 const JLPT_LEVELS: JlptLevel[] = ["N5", "N4", "N3", "N2", "N1"];
 // const N4_LESSONS = Array.from({ length: 25 }, (_, index) => index + 26);
-const getSections: { category: JlptSectionCategory; title: string; description: string }[] = [
+const getSections = (level: JlptLevel): { category: JlptSectionCategory; title: string; description: string }[] => [
   { category: "vocabulary", title: "Từ vựng", description: "Học từ theo từng bài" },
-  { category: "grammar", title: "Ngữ pháp", description: "Các điểm ngữ pháp N5" },
+  { category: "grammar", title: "Ngữ pháp", description: `Các điểm ngữ pháp ${level}` },
   { category: "reading", title: "Bài đọc", description: "Luyện đọc hiểu" },
   { category: "listening", title: "Bài nghe", description: "Luyện nghe tiếng Nhật" },
   { category: "exercises", title: "Bài tập", description: "Ôn tập và thực hành" },
 ];
-
-const TRANSLATE_CARD = { title: "Dịch Nhật ↔ Việt", description: "Dịch câu bất kỳ khi đang học" };
 
 export default function JlptLevelPath() {
   const { level: levelParam } = useParams();
@@ -32,7 +30,7 @@ export default function JlptLevelPath() {
         </Link>
         <Head title={`Lộ trình JLPT ${level}`} sub="Chọn một mục để xem riêng danh sách bài học." />
         <div className="grid gap-3 sm:grid-cols-2">
-          {getSections.map(({ category, title, description }) => (
+          {getSections(level).map(({ category, title, description }) => (
             <Link
               key={category}
               to={`/ja/path/jlpt/${level}/section/${category}`}
@@ -46,12 +44,12 @@ export default function JlptLevelPath() {
             </Link>
           ))}
           <Link
-            to="/ja/translate"
+            to={`/ja/path/jlpt/${level}/games`}
             className="flex items-center justify-between gap-4 rounded-2xl border border-dashed border-[var(--acc)] bg-[var(--card)] p-4 text-inherit no-underline transition-colors hover:bg-[var(--bg)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--acc)] sm:px-5"
           >
             <div>
-              <b className="text-base">{TRANSLATE_CARD.title}</b>
-              <p className="mt-1 text-sm text-[var(--mut)]">{TRANSLATE_CARD.description}</p>
+              <b className="text-base">🎮 Trò chơi</b>
+              <p className="mt-1 text-sm text-[var(--mut)]">Ghép cặp, đua 60 giây, nhận XP mỗi ngày</p>
             </div>
             <span className="text-lg font-bold text-[var(--acc)]" aria-hidden="true">→</span>
           </Link>
@@ -59,6 +57,16 @@ export default function JlptLevelPath() {
       </>
     );
   }
+  <Link
+    to={`/ja/path/jlpt/${level}/games`}
+    className="mt-3 flex items-center justify-between gap-4 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 text-inherit no-underline transition-colors hover:border-[var(--acc)]"
+  >
+    <div>
+      <b className="text-base">🎮 Trò chơi</b>
+      <p className="mt-1 text-sm text-[var(--mut)]">Ghép cặp, đua 60 giây, nhận XP</p>
+    </div>
+    <span className="text-lg font-bold text-[var(--acc)]" aria-hidden="true">→</span>
+  </Link>
 
   const words = getVocabularyWords(level);
   const wordCounts = new Map<number, number>();
