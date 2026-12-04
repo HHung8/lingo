@@ -1,4 +1,4 @@
-export type GameMode = "match" | "race" | "reorder" | "fill" | "listen";
+export type GameMode = "match" | "race" | "reorder" | "fill" | "listen" | "review";
 export const ALL_MODES: GameMode[] = ["match", "race", "reorder", "fill", "listen"];
 
 export type Daily = {
@@ -58,7 +58,7 @@ export const BADGES: Badge[] = [
     { id: "perfect5", icon: "✨", title: "Năm lần hoàn hảo", desc: "5 lượt không sai câu nào", earned: (s) => s.stats.perfect >= 5 },
     { id: "correct100", icon: "💯", title: "100 câu đúng", desc: "Tổng cộng 100 câu trả lời đúng", earned: (s) => s.stats.correct >= 100 },
     { id: "combo10", icon: "⚡", title: "Chuỗi 10", desc: "Đúng liên tiếp 10 câu ở Đua 60 giây", earned: (s) => s.stats.bestCombo >= 10 },
-    { id: "allmodes", icon: "🧭", title: "Thử mọi trò", desc: "Chơi đủ cả 5 trò", earned: (s) => s.stats.modes.length >= ALL_MODES.length },
+    { id: "allmodes", icon: "🧭", title: "Thử mọi trò", desc: "Chơi đủ cả 5 trò", earned: (s) => ALL_MODES.every((m) => s.stats.modes.includes(m)) },
     { id: "cleared10", icon: "🧠", title: "Chinh phục từ khó", desc: "Trị xong 10 từ/câu hay sai", earned: (s) => s.stats.cleared >= 10 },
     { id: "level5", icon: "⭐", title: "Cấp 5", desc: "Đạt cấp 5", earned: (s) => s.level >= 5 },
 ];

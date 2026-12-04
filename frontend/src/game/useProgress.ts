@@ -9,6 +9,7 @@ import {
   type Quest,
   type Stats,
 } from "./achievements";
+import { applyReview, type SrsItem } from "./srs";
 
 const KEY = "jlpt-game-progress-v1"; // giữ nguyên khóa để không mất tiến độ cũ
 
@@ -20,6 +21,8 @@ type Stored = {
   daily: Daily;
   stats: Stats;
   badges: Record<string, string>; // id huy hiệu -> ngày đạt
+  srs: Record<string, SrsItem>;   // lịch ôn tập ngắt quãng
+  updatedAt: number;              // dùng cho đồng bộ sau này
 };
 
 export type SessionInput = {
@@ -47,7 +50,10 @@ const emptyDaily = (day: string): Daily => ({ day, sessions: 0, correct: 0, xp: 
 const EMPTY_STATS: Stats = { sessions: 0, correct: 0, perfect: 0, bestCombo: 0, cleared: 0, modes: [] };
 
 function load(): Stored {
-  const base: Stored = { xp: 0, streak: 0, lastDay: "", weak: {}, daily: emptyDaily(""), stats: EMPTY_STATS, badges: {} };
+  const base: Stored = {
+    xp: 0, streak: 0, lastDay: "", weak: {}, daily: emptyDaily(""),
+    stats: EMPTY_STATS, badges: {}, srs: {}, updatedAt: 0,
+  };
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return base;
@@ -60,9 +66,14 @@ function load(): Stored {
       daily: { ...base.daily, ...p.daily },
       stats: { ...EMPTY_STATS, ...p.stats },
       badges: p.badges ?? {},
+      srs: p.srs ?? {},
+      updatedAt: p.updatedAt ?? 0,
     };
   } catch {
-    return base;
+    return {
+      xp: 0, streak: 0, lastDay: "", weak: {}, daily: emptyDaily(""),
+      stats: EMPTY_STATS, badges: {}, srs: {}, updatedAt: 0,
+    };
   }
 }
 
@@ -71,10 +82,11 @@ export function useProgress() {
   const ref = useRef(progress); // luôn là bản mới nhất, để nhiều lệnh gọi liên tiếp không ghi đè nhau
 
   const commit = useCallback((next: Stored) => {
-    ref.current = next;
-    setProgress(next);
+    const stamped = { ...next, updatedAt: Date.now() };
+    ref.current = stamped;
+    setProgress(stamped);
     try {
-      localStorage.setItem(KEY, JSON.stringify(next));
+      localStorage.setItem(KEY, JSON.stringify(stamped));
     } catch {
       /* bỏ qua */
     }
@@ -83,7 +95,11 @@ export function useProgress() {
   const markWrong = useCallback(
     (id: string) => {
       const p = ref.current;
-      commit({ ...p, weak: { ...p.weak, [id]: Math.min(5, (p.weak[id] ?? 0) + 1) } });
+      commit({
+        ...p,
+        weak: { ...p.weak, [id]: Math.min(5, (p.weak[id] ?? 0) + 1) },
+        srs: applyReview(p.srs, id, false, today()),
+      });
     },
     [commit],
   );
@@ -91,13 +107,21 @@ export function useProgress() {
   const markRight = useCallback(
     (id: string) => {
       const p = ref.current;
+      const srs = applyReview(p.srs, id, true, today());
       const prev = p.weak[id] ?? 0;
-      if (!prev) return;
-      const n = prev - 1;
-      const weak = { ...p.weak };
-      if (n > 0) weak[id] = n;
-      else delete weak[id];
-      commit({ ...p, weak, stats: n > 0 ? p.stats : { ...p.stats, cleared: p.stats.cleared + 1 } });
+      let weak = p.weak;
+      let stats = p.stats;
+      if (prev) {
+        const n = prev - 1;
+        weak = { ...p.weak };
+        if (n > 0) weak[id] = n;
+        else {
+          delete weak[id];
+          stats = { ...p.stats, cleared: p.stats.cleared + 1 };
+        }
+      }
+      if (srs === p.srs && weak === p.weak) return;
+      commit({ ...p, weak, stats, srs });
     },
     [commit],
   );
@@ -157,6 +181,7 @@ export function useProgress() {
     levelXp: progress.xp % 100,
     streak: streakActive,
     weak: progress.weak,
+    srs: progress.srs,
     quests,
     badges: progress.badges,
     completeSession,
