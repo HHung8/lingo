@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import Head from "../components/Head";
 import { api } from "../api/client";
-import { N5_GRAMMAR_SUMMARIES } from "../data/jlpt/grammar";
+import { N5_GRAMMAR_SUMMARIES } from "../data/jlpt/grammar/n5";
 import { N5_EXERCISE_SUMMARIES } from "../data/jlpt/n5/exercises";
 import { N5_READING_SUMMARIES } from "../data/jlpt/reading";
 import { N5_LISTENING_SUMMARIES } from "../data/jlpt/listening";
+import { N4_GRAMMAR_SUMMARIES } from "../data/jlpt/grammar/n4";
 import { getVocabularyWords } from "../data/jlpt/vocabulary";
 import type { JlptContentSummary, JlptLevel, JlptSectionCategory, VocabularyWord } from "../types";
 import { useAccount } from "../auth/AccountContext";
@@ -35,7 +36,7 @@ export default function JlptCategoryPath() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
+useEffect(() => {
     if (meta.code !== "ja" || !level || !category) return;
     let active = true;
     setLoading(true);
@@ -47,8 +48,14 @@ export default function JlptCategoryPath() {
       setLoading(false);
       return () => { active = false; };
     }
+    // N4: hiện có ngữ pháp, các mục khác chưa có
+    if (level === "N4") {
+      if (category === "grammar") setLessons(N4_GRAMMAR_SUMMARIES);
+      setLoading(false);
+      return () => { active = false; };
+    }
     if (level !== "N5") {
-      // N4 và các cấp khác: chưa có dữ liệu ngữ pháp/đọc/nghe/bài tập
+      // Các cấp khác: chưa có dữ liệu ngữ pháp/đọc/nghe/bài tập
       setLoading(false);
       return () => { active = false; };
     }
@@ -88,7 +95,7 @@ export default function JlptCategoryPath() {
     });
     return () => { active = false; };
   }, [category, level, meta.code]);
-
+  
   if (meta.code !== "ja") return <Navigate to={`/${meta.code}/path`} replace />;
   if (!level) return <Navigate to="/ja/path" replace />;
   if (!category) return <Navigate to={`/ja/path/jlpt/${level}`} replace />;

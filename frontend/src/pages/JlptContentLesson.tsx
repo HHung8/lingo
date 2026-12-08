@@ -5,9 +5,10 @@ import Head from "../components/Head";
 import GrammarContent from "../components/GrammarContent";
 import ListeningPractice from "../components/ListeningPractice";
 import { api } from "../api/client";
-import { getN5GrammarLesson } from "../data/jlpt/grammar";
+import { getN5GrammarLesson } from "../data/jlpt/grammar/n5";
 import { getN5ExerciseLesson } from "../data/jlpt/n5/exercises";
 import { getN5ReadingLesson } from "../data/jlpt/reading";
+import { getN4GrammarLesson } from "../data/jlpt/grammar/n4";
 import type { JlptContentCategory, JlptContentLesson, JlptLevel } from "../types";
 import { useAccount } from "../auth/AccountContext";
 import { useLang } from "../useLang";
@@ -45,6 +46,13 @@ export default function JlptContentLesson() {
     let active = true;
     setLoading(true);
     setError("");
+    if (category.category === "grammar" && level === "N4") {
+      const result = getN4GrammarLesson(Number(id));
+      setLesson(result);
+      if (!result) setError("Không tìm thấy bài ngữ pháp này.");
+      setLoading(false);
+      return () => { active = false; };
+    }
     if (level !== "N5") {
       setLesson(null);
       setError(`Chưa có dữ liệu ${level} cho mục này.`);
