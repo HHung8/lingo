@@ -28,7 +28,7 @@ export interface JlptContentLesson {
   title: string;
   content: string;
   audioUrl: string;
-  exerciseSet: ExerciseSet;
+  exerciseSet?: ExerciseSet;
   reading?: ReadingContent;
   listening?: ListeningContent;
 }
