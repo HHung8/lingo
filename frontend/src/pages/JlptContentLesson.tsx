@@ -11,8 +11,10 @@ import { getN5ReadingLesson } from "../data/jlpt/reading";
 import type { JlptContentCategory, JlptContentLesson, JlptLevel } from "../types";
 import { useAccount } from "../auth/AccountContext";
 import { useLang } from "../useLang";
-import Translator from "../components/Translator";
 import ReadingViewer from "../components/ReadingViewer";
+import ListeningViewer from "../components/ListeningViewer";
+import ListeningQuiz from "../components/ListeningQuiz";
+import { getN5ListeningLesson } from "../data/jlpt/listening";
 
 const JLPT_LEVELS: JlptLevel[] = ["N5", "N4", "N3", "N2", "N1"];
 const CATEGORIES: { category: JlptContentCategory; title: string }[] = [
@@ -29,11 +31,11 @@ export default function JlptContentLesson() {
   const level = JLPT_LEVELS.find((item) => item === levelParam) ?? null;
   const category = CATEGORIES.find((item) => item.category === categoryParam);
   const id = lessonId ?? "";
-  const validId = category?.category === "exercises"
-    || category?.category === "grammar"
-    || category?.category === "reading"
-    ? /^[1-9]\d*$/.test(id)
-    : /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id);
+  const NUM_RE = /^[1-9]\d*$/;
+  const UUID_RE = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
+  const validId = category?.category === "listening"
+    ? NUM_RE.test(id) || UUID_RE.test(id)
+    : NUM_RE.test(id);
   const [lesson, setLesson] = useState<JlptContentLesson | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -67,6 +69,13 @@ export default function JlptContentLesson() {
       const result = getN5ReadingLesson(Number(id));
       setLesson(result);
       if (!result) setError("Không tìm thấy bài đọc này.");
+      setLoading(false);
+      return () => { active = false; };
+    }
+    if (category.category === "listening" && NUM_RE.test(id)) {
+      const result = getN5ListeningLesson(Number(id));
+      setLesson(result);
+      if (!result) setError("Không tìm thấy bài nghe này.");
       setLoading(false);
       return () => { active = false; };
     }
@@ -127,7 +136,13 @@ export default function JlptContentLesson() {
             {category.category === "grammar" ? (
               <GrammarContent content={lesson.content} />
             ) : category.category === "listening" ? (
-              <ListeningPractice lesson={lesson} />
+              lesson.listening?.questions?.length ? (
+                <ListeningQuiz questions={lesson.listening.questions} />
+              ) : lesson.listening ? (
+                <ListeningViewer lesson={lesson} />
+              ) : (
+                <ListeningPractice lesson={lesson} />
+              )
             ) : category.category === "exercises" ? (
               lesson.exerciseSet?.sections?.length ? (
                 <div className="grid gap-5">

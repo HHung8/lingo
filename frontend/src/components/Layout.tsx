@@ -128,14 +128,14 @@ export default function Layout() {
           </div>
         </main>
       </div>
-      {/* <nav
+      <nav
         className="fixed inset-x-0 bottom-0 z-10 flex border-t border-[var(--line)] bg-[var(--card)] px-1 pt-1 pb-2 md:hidden"
         aria-label="Điều hướng"
       >
         <Tabs meta={meta} />
         {translateTab}
         {accountTab}
-      </nav> */}
+      </nav>
     </div>
   );
 }

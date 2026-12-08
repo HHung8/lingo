@@ -5,6 +5,7 @@ import { api } from "../api/client";
 import { N5_GRAMMAR_SUMMARIES } from "../data/jlpt/grammar";
 import { N5_EXERCISE_SUMMARIES } from "../data/jlpt/n5/exercises";
 import { N5_READING_SUMMARIES } from "../data/jlpt/reading";
+import { N5_LISTENING_SUMMARIES } from "../data/jlpt/listening";
 import { getVocabularyWords } from "../data/jlpt/vocabulary";
 import type { JlptContentSummary, JlptLevel, JlptSectionCategory, VocabularyWord } from "../types";
 import { useAccount } from "../auth/AccountContext";
@@ -64,6 +65,14 @@ export default function JlptCategoryPath() {
     if (category === "reading") {
       setLessons(N5_READING_SUMMARIES);
       setLoading(false);
+      return () => { active = false; };
+    }
+    if (category === "listening") {
+      setLessons(N5_LISTENING_SUMMARIES);
+      setLoading(false);
+      api.getJlptContentLessons(meta.code, category)
+        .then((result) => { if (active) setLessons([...N5_LISTENING_SUMMARIES, ...result]); })
+        .catch(() => { /* API lỗi thì chỉ hiện bài viết sẵn */ });
       return () => { active = false; };
     }
     const request = api.getJlptContentLessons(meta.code, category).then((result) => {

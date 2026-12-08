@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import {makeOptions, type GameWord, type Option } from "../game/gameData";
 import { pickSession } from "../game/sentenceData";
 import { speak, stopSpeaking } from "../game/speech";
-    
+import VoicePicker from "./VoicePicker";    
+
 type Props = {
   words: GameWord[];
   pool: GameWord[];
@@ -79,6 +80,7 @@ export default function ListenGame({ words, pool, weak, onRight, onWrong, onFini
       <p className="text-xs text-[var(--mut)]">
         Không nghe thấy tiếng? Kiểm tra âm lượng và việc thiết bị đã cài giọng đọc tiếng Nhật.
       </p>
+      <VoicePicker />
 
       <div className="grid gap-3 sm:grid-cols-2">
         {q.options.map((option) => {

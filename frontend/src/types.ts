@@ -30,6 +30,7 @@ export interface JlptContentLesson {
   audioUrl: string;
   exerciseSet: ExerciseSet;
   reading?: ReadingContent;
+  listening?: ListeningContent;
 }
 export interface JlptContentSummary {
   id: string;
@@ -94,4 +95,25 @@ export interface ReadingVocab {
 export interface ReadingContent {
   paragraphs: { ja: string; vi?: string }[];
   vocab: ReadingVocab[];
+}
+export interface ListeningLine {
+  speaker?: string;
+  ja: string;
+  vi?: string;
+}
+
+export interface ListeningQuestion {
+  id: string;
+  type: "task" | "point" | "utterance" | "response";
+  situation?: string;
+  lines: ListeningLine[];
+  question?: string;
+  options: string[];
+  answerIndex: number;
+  explanation: string;
+}
+
+export interface ListeningContent {
+  lines?: ListeningLine[];
+  questions?: ListeningQuestion[];
 }
