@@ -13,9 +13,20 @@ import lesson36 from "./lesson-36";
 import lesson37 from "./lesson-37";
 import lesson38 from "./lesson-38";
 import lesson39 from "./lesson-39";
+import lesson40 from "./lesson-40";
+import lesson41 from "./lesson-41";
+import lesson42 from "./lesson-42";
+import lesson43 from "./lesson-43";
+import lesson44 from "./lesson-44";
+import lesson45 from "./lesson-45";
+import lesson46 from "./lesson-46";
+import lesson47 from "./lesson-47";
+import lesson48 from "./lesson-48";
+import lesson49 from "./lesson-49";
+import lesson50 from "./lesson-50";
 
 
-const lessons: JlptContentLesson[] = [lesson26, lesson27, lesson28, lesson29, lesson30, lesson31, lesson32, lesson33, lesson34, lesson35, lesson36, lesson37, lesson38, lesson39];
+const lessons: JlptContentLesson[] = [lesson26, lesson27, lesson28, lesson29, lesson30, lesson31, lesson32, lesson33, lesson34, lesson35, lesson36, lesson37, lesson38, lesson39, lesson40, lesson41, lesson42 , lesson43, lesson44, lesson45, lesson46, lesson47, lesson48, lesson49, lesson50];
 
 export const N4_GRAMMAR_SUMMARIES: JlptContentSummary[] = lessons.map((lesson) => ({  
   id: lesson.id,
