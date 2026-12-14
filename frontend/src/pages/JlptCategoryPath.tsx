@@ -4,9 +4,10 @@ import Head from "../components/Head";
 import { api } from "../api/client";
 import { N5_GRAMMAR_SUMMARIES } from "../data/jlpt/grammar/n5";
 import { N5_EXERCISE_SUMMARIES } from "../data/jlpt/n5/exercises";
-import { N5_READING_SUMMARIES } from "../data/jlpt/reading";
+import { N5_READING_SUMMARIES } from "../data/jlpt/reading/n5";
 import { N5_LISTENING_SUMMARIES } from "../data/jlpt/listening";
 import { N4_GRAMMAR_SUMMARIES } from "../data/jlpt/grammar/n4";
+import { N4_READING_SUMMARIES } from "../data/jlpt/reading/n4";
 import { getVocabularyWords } from "../data/jlpt/vocabulary";
 import type { JlptContentSummary, JlptLevel, JlptSectionCategory, VocabularyWord } from "../types";
 import { useAccount } from "../auth/AccountContext";
@@ -51,9 +52,11 @@ useEffect(() => {
     // N4: hiện có ngữ pháp, các mục khác chưa có
     if (level === "N4") {
       if (category === "grammar") setLessons(N4_GRAMMAR_SUMMARIES);
+      if (category === "reading") setLessons(N4_READING_SUMMARIES);
       setLoading(false);
       return () => { active = false; };
     }
+    
     if (level !== "N5") {
       // Các cấp khác: chưa có dữ liệu ngữ pháp/đọc/nghe/bài tập
       setLoading(false);

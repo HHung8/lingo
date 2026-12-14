@@ -1,4 +1,4 @@
-import { getN5ReadingLesson, N5_READING_SUMMARIES } from "../data/jlpt/reading";
+import { getN5ReadingLesson, N5_READING_SUMMARIES } from "../data/jlpt/reading/n5";
 import type { JlptLevel } from "../types";
 
 export type Unit = { text: string; ruby?: string };

@@ -7,7 +7,7 @@ import ListeningPractice from "../components/ListeningPractice";
 import { api } from "../api/client";
 import { getN5GrammarLesson } from "../data/jlpt/grammar/n5";
 import { getN5ExerciseLesson } from "../data/jlpt/n5/exercises";
-import { getN5ReadingLesson } from "../data/jlpt/reading";
+import { getN5ReadingLesson } from "../data/jlpt/reading/n5";
 import { getN4GrammarLesson } from "../data/jlpt/grammar/n4";
 import type { JlptContentCategory, JlptContentLesson, JlptLevel } from "../types";
 import { useAccount } from "../auth/AccountContext";
@@ -16,6 +16,7 @@ import ReadingViewer from "../components/ReadingViewer";
 import ListeningViewer from "../components/ListeningViewer";
 import ListeningQuiz from "../components/ListeningQuiz";
 import { getN5ListeningLesson } from "../data/jlpt/listening";
+import { getN4ReadingLesson } from "../data/jlpt/reading";
 
 const JLPT_LEVELS: JlptLevel[] = ["N5", "N4", "N3", "N2", "N1"];
 const CATEGORIES: { category: JlptContentCategory; title: string }[] = [
@@ -41,70 +42,88 @@ export default function JlptContentLesson() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    if (meta.code !== "ja" || !level || !category || !validId) return;
-    let active = true;
-    setLoading(true);
-    setError("");
-    if (category.category === "grammar" && level === "N4") {
+useEffect(() => {
+  if (meta.code !== "ja" || !level || !category || !validId) return;
+  let active = true;
+  setLoading(true);
+  setError("");
+
+  // ===== N4 =====
+  if (level === "N4") {
+    if (category.category === "grammar") {
       const result = getN4GrammarLesson(Number(id));
       setLesson(result);
       if (!result) setError("Không tìm thấy bài ngữ pháp này.");
       setLoading(false);
       return () => { active = false; };
     }
-    if (level !== "N5") {
-      setLesson(null);
-      setError(`Chưa có dữ liệu ${level} cho mục này.`);
-      setLoading(false);
-      return () => { active = false; };
-    }
-    if (category.category === "exercises") {
-      const result = getN5ExerciseLesson(Number(id));
-      setLesson(result);
-      if (!result) setError("Không tìm thấy bài tập này.");
-      setLoading(false);
-      return () => { active = false; };
-    }
-    if (category.category === "grammar") {
-      const result = getN5GrammarLesson(Number(id));
-      setLesson(result);
-      if (!result) setError("Không tìm thấy bài ngữ pháp này.");
-      setLoading(false);
-      return () => { active = false; };
-    }
     if (category.category === "reading") {
-      const result = getN5ReadingLesson(Number(id));
+      const result = getN4ReadingLesson(Number(id));
       setLesson(result);
       if (!result) setError("Không tìm thấy bài đọc này.");
       setLoading(false);
       return () => { active = false; };
     }
-    if (category.category === "listening" && NUM_RE.test(id)) {
-      const result = getN5ListeningLesson(Number(id));
-      setLesson(result);
-      if (!result) setError("Không tìm thấy bài nghe này.");
-      setLoading(false);
-      return () => { active = false; };
-    }
-    api.getJlptContentLesson(meta.code, id).then((result) => {
-      if (!active) return;
-      if (result.level !== level || result.category !== category.category) {
-        setLesson(null);
-        setError("Bài học không thuộc mục này.");
-        return;
-      }
-      setLesson(result);
-    }).catch((reason: unknown) => {
-      if (!active) return;
-      setLesson(null);
-      setError(reason instanceof Error ? reason.message : "Không tải được bài học.");
-    }).finally(() => {
-      if (active) setLoading(false);
-    });
+    setLesson(null);
+    setError("Chưa có dữ liệu N4 cho mục này.");
+    setLoading(false);
     return () => { active = false; };
-  }, [category, id, level, meta.code, validId]);
+  }
 
+  // ===== Các cấp khác ngoài N5 =====
+  if (level !== "N5") {
+    setLesson(null);
+    setError(`Chưa có dữ liệu ${level} cho mục này.`);
+    setLoading(false);
+    return () => { active = false; };
+  }
+
+  // ===== N5 =====
+  if (category.category === "exercises") {
+    const result = getN5ExerciseLesson(Number(id));
+    setLesson(result);
+    if (!result) setError("Không tìm thấy bài tập này.");
+    setLoading(false);
+    return () => { active = false; };
+  }
+  if (category.category === "grammar") {
+    const result = getN5GrammarLesson(Number(id));
+    setLesson(result);
+    if (!result) setError("Không tìm thấy bài ngữ pháp này.");
+    setLoading(false);
+    return () => { active = false; };
+  }
+  if (category.category === "reading") {
+    const result = getN5ReadingLesson(Number(id));
+    setLesson(result);
+    if (!result) setError("Không tìm thấy bài đọc này.");
+    setLoading(false);
+    return () => { active = false; };
+  }
+  if (category.category === "listening" && NUM_RE.test(id)) {
+    const result = getN5ListeningLesson(Number(id));
+    setLesson(result);
+    if (!result) setError("Không tìm thấy bài nghe này.");
+    setLoading(false);
+    return () => { active = false; };
+  }
+  api.getJlptContentLesson(meta.code, id).then((result) => {
+    if (!active) return;
+    if (result.level !== level || result.category !== category.category) {
+      setLesson(null);
+      setError("Bài học không thuộc mục này.");
+      return;
+    }
+    setLesson(result);
+  }).catch((reason: unknown) => {
+    if (!active) return;
+    setLesson(null);
+    setError(reason instanceof Error ? reason.message : "Không tải được bài học.");
+  }).finally(() => {
+    if (active) setLoading(false);
+  });
+  return () => { active = false; };
+}, [category, id, level, meta.code, validId]);
   if (meta.code !== "ja") return <Navigate to={`/${meta.code}/path`} replace />;
   if (!level) return <Navigate to="/ja/path" replace />;
   if (!category || !validId) return <Navigate to={`/ja/path/jlpt/${level}`} replace />;
