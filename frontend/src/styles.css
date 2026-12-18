@@ -6,6 +6,14 @@ html,
 body,
 #root {
   min-height: 100vh;
+  max-width: 100%;
+  overflow-x: hidden; /* dự phòng cho trình duyệt cũ */
+  overflow-x: clip;
+}
+
+html {
+  -webkit-text-size-adjust: 100%; /* iOS không tự phóng chữ khi xoay màn hình */
+  text-size-adjust: 100%;
 }
 
 body {
@@ -57,6 +65,39 @@ body {
     --acc: #7FB0FF;
   }
 }
+
+/* ---------- Chống tràn ngang cho bài đọc ---------- */
+
+/* Văn bản tiếng Nhật: luôn được xuống dòng, kể cả khi có <ruby> */
+.reading-ja {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-break: loose;
+}
+
+.reading-ja ruby {
+  white-space: normal;
+}
+
+/* Đáp án, giải thích, bản dịch: chuỗi dài không dấu cách vẫn xuống dòng */
+.reading-option,
+.reading-explanation,
+.reading-vi {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Bảng hoặc khối rộng (từ vựng...) tự cuộn ngang bên trong, không đẩy cả trang */
+.scroll-x {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ---------- Animation ---------- */
 
 @keyframes page-enter {
   from {

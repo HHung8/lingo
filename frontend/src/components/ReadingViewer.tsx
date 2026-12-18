@@ -128,8 +128,8 @@ export default function ReadingViewer({ reading }: { reading: ReadingContent }) 
     }`;
 
   return (
-    <div className="grid gap-4">
-      <div role="tablist" className="flex gap-5 border-b border-[var(--line)]">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
+      <div role="tablist" className="flex gap-5 overflow-x-auto whitespace-nowrap border-b border-[var(--line)]">
         {TABS.map(({ id, label }) => (
           <button
             key={id}
@@ -155,10 +155,10 @@ export default function ReadingViewer({ reading }: { reading: ReadingContent }) 
         </div>
       )}
 
-      <div className="grid gap-4 text-lg leading-[2.6]">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 text-base leading-[2.4] sm:text-lg sm:leading-[2.6] [overflow-wrap:anywhere]">
         {paragraphs.map((p, i) => (
           <div key={i}>
-            {tab !== "translation" && <p>{renderJa(p.tokens)}</p>}
+            {tab !== "translation" && <p className="reading-ja min-w-0">{renderJa(p.tokens)}</p>}
             {tab !== "original" && (
               <p className={tab === "bilingual" ? "text-base leading-7 text-[var(--mut)]" : ""}>
                 {p.vi || "(Chưa có bản dịch)"}
