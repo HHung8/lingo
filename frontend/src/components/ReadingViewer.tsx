@@ -81,11 +81,12 @@ export default function ReadingViewer({ reading }: { reading: ReadingContent }) 
 
   const showTip = (el: HTMLElement, vocab: ReadingVocab, surface: string) => {
     const r = el.getBoundingClientRect();
+    const w = Math.min(320, window.innerWidth - 16);
     const above = r.bottom + 240 > window.innerHeight && r.top > 240;
     setTip({
       vocab,
       surface,
-      x: Math.min(Math.max(r.left, 8), window.innerWidth - 328),
+      x: Math.max(8, Math.min(r.left, window.innerWidth - w - 8)),
       y: above ? r.top - 8 : r.bottom + 8,
       above,
     });
@@ -123,8 +124,7 @@ export default function ReadingViewer({ reading }: { reading: ReadingContent }) 
     });
 
   const toggleClass = (on: boolean) =>
-    `rounded-lg px-3 py-1.5 text-sm font-bold transition-colors ${
-      on ? "bg-[var(--acc)] text-white" : "text-[var(--mut)] hover:text-[var(--acc)]"
+    `rounded-lg px-3 py-1.5 text-sm font-bold transition-colors ${on ? "bg-[var(--acc)] text-white" : "text-[var(--mut)] hover:text-[var(--acc)]"
     }`;
 
   return (
@@ -136,9 +136,8 @@ export default function ReadingViewer({ reading }: { reading: ReadingContent }) 
             role="tab"
             aria-selected={tab === id}
             onClick={() => setTab(id)}
-            className={`-mb-px border-b-2 pb-2 font-bold ${
-              tab === id ? "border-[var(--acc)] text-[var(--acc)]" : "border-transparent text-[var(--mut)]"
-            }`}
+            className={`-mb-px border-b-2 pb-2 font-bold ${tab === id ? "border-[var(--acc)] text-[var(--acc)]" : "border-transparent text-[var(--mut)]"
+              }`}
           >
             {label}
           </button>
