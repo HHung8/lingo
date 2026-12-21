@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import Head from "../components/Head";
+import Pagination from "../components/Pagination";
 import { api } from "../api/client";
 import { N5_GRAMMAR_SUMMARIES } from "../data/jlpt/grammar/n5";
-import { N5_EXERCISE_SUMMARIES } from "../data/jlpt/n5/exercises";
+// import { N4_EXERCISE_SUMMARIES, N5_EXERCISE_SUMMARIES } from "../data/jlpt/exercises";
+import { N4_EXERCISE_SUMMARIES, N5_EXERCISE_SUMMARIES } from "../data/jlpt/exercies";
 import { N5_READING_SUMMARIES } from "../data/jlpt/reading/n5";
 import { N5_LISTENING_SUMMARIES } from "../data/jlpt/listening";
 import { N4_GRAMMAR_SUMMARIES } from "../data/jlpt/grammar/n4";
@@ -25,11 +27,13 @@ const SECTIONS: { category: JlptSectionCategory; title: string }[] = [
   { category: "listening", title: "Bài nghe" },
   { category: "exercises", title: "Bài tập" },
 ];
+const PAGE_SIZE = 10; // số bài mỗi trang
 
 export default function JlptCategoryPath() {
   const { level: levelParam, category: categoryParam } = useParams();
   const meta = useLang();
   const { account } = useAccount();
+  const [searchParams, setSearchParams] = useSearchParams();
   const level = JLPT_LEVELS.find((item) => item === levelParam) ?? null;
   const category = SECTIONS.find((item) => item.category === categoryParam)?.category;
   const [words, setWords] = useState<VocabularyWord[]>([]);
@@ -37,7 +41,7 @@ export default function JlptCategoryPath() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-useEffect(() => {
+  useEffect(() => {
     if (meta.code !== "ja" || !level || !category) return;
     let active = true;
     setLoading(true);
@@ -49,36 +53,37 @@ useEffect(() => {
       setLoading(false);
       return () => { active = false; };
     }
-    // N4: hiện có ngữ pháp, các mục khác chưa có
+    // N4: ngữ pháp, bài đọc, bài tập
     if (level === "N4") {
-      if (category === "grammar") setLessons(N4_GRAMMAR_SUMMARIES);
-      if (category === "reading") setLessons(N4_READING_SUMMARIES);
+      if (category === "grammar") setLessons([...N4_GRAMMAR_SUMMARIES]);
+      if (category === "reading") setLessons([...N4_READING_SUMMARIES]);
+      if (category === "exercises") setLessons([...N4_EXERCISE_SUMMARIES]);
       setLoading(false);
       return () => { active = false; };
     }
-    
+
     if (level !== "N5") {
       // Các cấp khác: chưa có dữ liệu ngữ pháp/đọc/nghe/bài tập
       setLoading(false);
       return () => { active = false; };
     }
     if (category === "exercises") {
-      setLessons(N5_EXERCISE_SUMMARIES);
+      setLessons([...N5_EXERCISE_SUMMARIES]);
       setLoading(false);
       return () => { active = false; };
     }
     if (category === "grammar") {
-      setLessons(N5_GRAMMAR_SUMMARIES);
+      setLessons([...N5_GRAMMAR_SUMMARIES]);
       setLoading(false);
       return () => { active = false; };
     }
     if (category === "reading") {
-      setLessons(N5_READING_SUMMARIES);
+      setLessons([...N5_READING_SUMMARIES]);
       setLoading(false);
       return () => { active = false; };
     }
     if (category === "listening") {
-      setLessons(N5_LISTENING_SUMMARIES);
+      setLessons([...N5_LISTENING_SUMMARIES]);
       setLoading(false);
       api.getJlptContentLessons(meta.code, category)
         .then((result) => { if (active) setLessons([...N5_LISTENING_SUMMARIES, ...result]); })
@@ -98,7 +103,7 @@ useEffect(() => {
     });
     return () => { active = false; };
   }, [category, level, meta.code]);
-  
+
   if (meta.code !== "ja") return <Navigate to={`/${meta.code}/path`} replace />;
   if (!level) return <Navigate to="/ja/path" replace />;
   if (!category) return <Navigate to={`/ja/path/jlpt/${level}`} replace />;
@@ -113,6 +118,18 @@ useEffect(() => {
   const adminLink = category === "listening"
     ? `/ja/admin/jlpt-content?category=${category}&lesson=1`
     : null;
+
+  // Phân trang
+  const itemCount = category === "vocabulary" ? vocabularyLessons.length : lessons.length;
+  const totalPages = Math.max(1, Math.ceil(itemCount / PAGE_SIZE));
+  const page = Math.min(Math.max(Number(searchParams.get("page")) || 1, 1), totalPages);
+  const from = (page - 1) * PAGE_SIZE;
+  const pagedVocabulary = vocabularyLessons.slice(from, from + PAGE_SIZE);
+  const pagedLessons = lessons.slice(from, from + PAGE_SIZE);
+  const goToPage = (p: number) => {
+    setSearchParams(p === 1 ? {} : { page: String(p) });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   return (
     <>
@@ -141,8 +158,8 @@ useEffect(() => {
           )}
         </div>
       ) : category === "vocabulary" ? (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {vocabularyLessons.map((lesson) => {
+        <div key={`${level}-${category}-${page}`} className="grid gap-3 sm:grid-cols-2">
+          {pagedVocabulary.map((lesson) => {
             const count = wordCounts.get(lesson) ?? 0;
             return (
               <Link
@@ -162,10 +179,10 @@ useEffect(() => {
           })}
         </div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {lessons.map((lesson) => (
+        <div key={`${level}-${category}-${page}`} className="grid gap-3 sm:grid-cols-2">
+          {pagedLessons.map((lesson, index) => (
             <Link
-              key={lesson.id}
+              key={`${lesson.id}-${from + index}`}
               to={`/ja/path/jlpt/${level}/section/${category}/lesson/${lesson.id}`}
               className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 text-inherit no-underline transition-colors hover:border-[var(--acc)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--acc)]"
             >
@@ -177,6 +194,10 @@ useEffect(() => {
             </Link>
           ))}
         </div>
+      )}
+
+      {!error && !loading && hasItems && (
+        <Pagination page={page} totalPages={totalPages} onChange={goToPage} />
       )}
     </>
   );
