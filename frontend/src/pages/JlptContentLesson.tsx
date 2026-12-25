@@ -15,7 +15,7 @@ import { useLang } from "../useLang";
 import ReadingViewer from "../components/ReadingViewer";
 import ListeningViewer from "../components/ListeningViewer";
 import ListeningQuiz from "../components/ListeningQuiz";
-import { getN5ListeningLesson } from "../data/jlpt/listening";
+import { getN5ListeningLesson, getN4ListeningLesson } from "../data/jlpt/listening";
 import { getN4ReadingLesson } from "../data/jlpt/reading";
 
 const JLPT_LEVELS: JlptLevel[] = ["N5", "N4", "N3", "N2", "N1"];
@@ -49,7 +49,7 @@ export default function JlptContentLesson() {
     setError("");
 
     // ===== N4 =====
-    if (level === "N4") {
+    if (level === "N4" && (category.category !== "listening" || NUM_RE.test(id))) {
       if (category.category === "grammar") {
         const result = getN4GrammarLesson(Number(id));
         setLesson(result);
@@ -71,6 +71,13 @@ export default function JlptContentLesson() {
         setLoading(false);
         return () => { active = false; };
       }
+      if (category.category === "listening") {
+        const result = getN4ListeningLesson(Number(id));
+        setLesson(result);
+        if (!result) setError("Không tìm thấy bài nghe này.");
+        setLoading(false);
+        return () => { active = false; };
+      }
       setLesson(null);
       setError("Chưa có dữ liệu N4 cho mục này.");
       setLoading(false);
@@ -78,7 +85,7 @@ export default function JlptContentLesson() {
     }
 
     // ===== Các cấp khác ngoài N5 =====
-    if (level !== "N5") {
+    if (level !== "N5" && level !== "N4") {
       setLesson(null);
       setError(`Chưa có dữ liệu ${level} cho mục này.`);
       setLoading(false);

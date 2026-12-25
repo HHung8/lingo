@@ -4,10 +4,9 @@ import Head from "../components/Head";
 import Pagination from "../components/Pagination";
 import { api } from "../api/client";
 import { N5_GRAMMAR_SUMMARIES } from "../data/jlpt/grammar/n5";
-// import { N4_EXERCISE_SUMMARIES, N5_EXERCISE_SUMMARIES } from "../data/jlpt/exercises";
 import { N4_EXERCISE_SUMMARIES, N5_EXERCISE_SUMMARIES } from "../data/jlpt/exercies";
 import { N5_READING_SUMMARIES } from "../data/jlpt/reading/n5";
-import { N5_LISTENING_SUMMARIES } from "../data/jlpt/listening";
+import { N5_LISTENING_SUMMARIES, N4_LISTENING_SUMMARIES } from "../data/jlpt/listening";
 import { N4_GRAMMAR_SUMMARIES } from "../data/jlpt/grammar/n4";
 import { N4_READING_SUMMARIES } from "../data/jlpt/reading/n4";
 import { getVocabularyWords } from "../data/jlpt/vocabulary";
@@ -58,10 +57,17 @@ export default function JlptCategoryPath() {
       if (category === "grammar") setLessons([...N4_GRAMMAR_SUMMARIES]);
       if (category === "reading") setLessons([...N4_READING_SUMMARIES]);
       if (category === "exercises") setLessons([...N4_EXERCISE_SUMMARIES]);
+      if (category === "listening") {
+        setLessons([...N4_LISTENING_SUMMARIES]);
+        api.getJlptContentLessons(meta.code, category)
+          .then((result) => {
+            if (active) setLessons([...N4_LISTENING_SUMMARIES, ...result.filter((item) => item.level === "N4")]);
+          })
+          .catch(() => { /* API lỗi thì chỉ hiện bài viết sẵn */ });
+      }
       setLoading(false);
       return () => { active = false; };
     }
-
     if (level !== "N5") {
       // Các cấp khác: chưa có dữ liệu ngữ pháp/đọc/nghe/bài tập
       setLoading(false);
