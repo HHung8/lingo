@@ -177,23 +177,25 @@ export default function KanaTable() {
   const group = GROUPS.find((g) => g.id === groupId) ?? GROUPS[0];
 
   return (
-    <div className="mt-6">
-      <div className="mb-4 grid grid-cols-2 gap-2.5 sm:mb-5 sm:gap-4">
+    <div className="mx-auto mt-4 w-full max-w-2xl sm:mt-6">
+      <div className="mb-4 grid gap-3 sm:mb-5 sm:grid-cols-2 sm:gap-4">
         {SCRIPTS.map((s) => (
           <button
             key={s.id}
             type="button"
             onClick={() => openScript(s.id)}
             aria-expanded={script === s.id}
-            className={`flex cursor-pointer flex-col items-center gap-1 rounded-3xl border-2 px-2 py-4 text-center transition-colors sm:p-7 ${focusClass} ${
+            className={`flex cursor-pointer items-center gap-4 rounded-2xl border-2 p-4 text-left transition-colors sm:flex-col sm:gap-2 sm:rounded-3xl sm:p-7 sm:text-center ${focusClass} ${
               script === s.id
                 ? "border-[var(--acc)] bg-[var(--acc)] text-[var(--onacc)]"
                 : "border-[var(--line)] bg-[var(--card)] text-[var(--ink)] hover:border-[var(--acc)]"
             }`}
           >
-            <span lang="ja" aria-hidden="true" className="font-[var(--disp)] text-5xl font-extrabold leading-none sm:text-7xl">{s.sample}</span>
-            <b className="mt-2 text-lg">{s.name}</b>
-            <span className={`text-xs sm:text-sm ${script === s.id ? "" : "text-[var(--mut)]"}`}>{s.hint}</span>
+            <span lang="ja" aria-hidden="true" className="w-16 shrink-0 text-center font-[var(--disp)] text-5xl font-extrabold leading-none sm:w-auto sm:text-7xl">{s.sample}</span>
+            <span className="min-w-0">
+              <b className="block text-lg">{s.name}</b>
+              <span className={`block text-sm ${script === s.id ? "" : "text-[var(--mut)]"}`}>{s.hint}</span>
+            </span>
           </button>
         ))}
       </div>
@@ -218,13 +220,8 @@ export default function KanaTable() {
             ))}
           </div>
 
-          <section className={sectionClass}>
-            <p className="mb-4 text-sm text-[var(--mut)]">{group.note}</p>
-            <KanaGrid rows={group.rows} script={script} selected={selected} onSelect={selectKana} columns={group.columns} />
-          </section>
-
-          <div className="sticky bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-10 rounded-2xl border border-[var(--acc)] bg-[var(--bg)] p-3 sm:p-4 text-sm text-[var(--mut)]">
-            <div className="flex items-center justify-between gap-3">
+          <div className="sticky top-[calc(0.5rem+env(safe-area-inset-top))] z-10 mb-3 rounded-2xl border border-[var(--acc)] bg-[var(--bg)] p-3 sm:p-4 text-sm text-[var(--mut)]">
+            <div className="flex min-h-11 items-center justify-between gap-3">
               <div aria-live="polite">
                 {selected ? (
                   <>
@@ -245,6 +242,11 @@ export default function KanaTable() {
             </div>
             {speechMessage && <p className="mt-2 text-[var(--bad)]" role="status">{speechMessage}</p>}
           </div>
+
+          <section className={sectionClass}>
+            <p className="mb-4 text-sm text-[var(--mut)]">{group.note}</p>
+            <KanaGrid rows={group.rows} script={script} selected={selected} onSelect={selectKana} columns={group.columns} />
+          </section>
         </>
       )}
     </div>

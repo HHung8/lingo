@@ -5,12 +5,11 @@ import type { LangMeta } from "../types";
 import { useAccount } from "../auth/AccountContext";
 import { getLanguagePreference, setLanguagePreference } from "../languagePreference";
 
-const navItemClass = (isActive: boolean) => `flex min-h-14 flex-1 flex-col items-center justify-center gap-0 rounded-lg px-1 text-xs font-medium text-[var(--mut)] transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--acc)] md:min-h-12 md:flex-none md:flex-row md:justify-start md:gap-3 md:rounded-xl md:px-3 md:text-base ${
+const navItemClass = (isActive: boolean) => `flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0 whitespace-nowrap rounded-lg px-0 text-[clamp(10px,2.9vw,12px)] font-medium text-[var(--mut)] transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--acc)] md:min-h-12 md:flex-none md:flex-row md:justify-start md:gap-3 md:rounded-xl md:px-3 md:text-base ${
   isActive
     ? "bg-[var(--card)] font-bold text-[var(--ink)] shadow-[inset_0_3px_0_var(--acc)] md:shadow-[inset_3px_0_0_var(--acc)]"
     : "hover:bg-[var(--card)] hover:text-[var(--ink)]"
 }`;
-
 function LangSwitch({ meta, section }: { meta: LangMeta; section: string }) {
   return (
     <div className="mb-5 flex gap-1 rounded-xl bg-[var(--line)] p-1" role="group" aria-label="Chọn ngôn ngữ">
