@@ -48,12 +48,18 @@ const COMBINATION_ROWS: KanaRow[] = [
 
 const VOWELS = ["A", "I", "U", "E", "O"];
 
-const SCRIPTS: { id: Script; name: string }[] = [
-  { id: "hiragana", name: "Hiragana" },
-  { id: "katakana", name: "Katakana" },
+const SCRIPTS: { id: Script; name: string; sample: string; hint: string }[] = [
+  { id: "hiragana", name: "Hiragana", sample: "あ", hint: "Dùng cho từ thuần Nhật" },
+  { id: "katakana", name: "Katakana", sample: "ア", hint: "Dùng cho từ mượn nước ngoài" },
 ];
 
-const sectionClass = "mb-4 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5";
+const GROUPS: { id: string; name: string; note: string; rows: KanaRow[]; columns: 3 | 5 }[] = [
+  { id: "basic", name: "Cơ bản", note: "46 chữ nền tảng. Học theo từng hàng từ trái sang phải.", rows: BASIC_ROWS, columns: 5 },
+  { id: "voiced", name: "Âm đục", note: "Âm đục và bán đục: dấu ゛tạo hàng G, Z, D, B; dấu ゜tạo hàng P.", rows: VOICED_ROWS, columns: 5 },
+  { id: "combo", name: "Âm ghép", note: "Ghép chữ hàng I với ゃ, ゅ, ょ nhỏ để tạo một âm tiết.", rows: COMBINATION_ROWS, columns: 3 },
+];
+
+const sectionClass = "mb-4 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-2.5 sm:p-5";
 const focusClass = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--acc)]";
 
 function KanaGrid({
@@ -70,11 +76,11 @@ function KanaGrid({
   columns?: 3 | 5;
 }) {
   return (
-    <div className="grid gap-2.5">
+    <div className="grid gap-1.5 sm:gap-2.5">
       {columns === 5 && (
-        <div className="grid grid-cols-[2rem_minmax(0,1fr)] gap-2" aria-hidden="true">
+        <div className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-1 sm:grid-cols-[2rem_minmax(0,1fr)] sm:gap-2" aria-hidden="true">
           <span />
-          <div className="grid grid-cols-5 gap-2 text-center text-xs text-[var(--mut)]">
+          <div className="grid grid-cols-5 gap-1 text-center sm:gap-2 text-xs text-[var(--mut)]">
             {VOWELS.map((vowel) => <span key={vowel}>{vowel}</span>)}
           </div>
         </div>
@@ -82,10 +88,10 @@ function KanaGrid({
       {rows.map((row, rowIndex) => (
         <div
           key={`${row.label}-${rowIndex}`}
-          className={`grid items-stretch gap-2 ${
+          className={`grid items-stretch gap-1 sm:gap-2 ${
             row.stackedLabel
               ? "grid-cols-1 sm:grid-cols-[4.5rem_minmax(0,1fr)]"
-              : "grid-cols-[2rem_minmax(0,1fr)]"
+              : "grid-cols-[1.5rem_minmax(0,1fr)] sm:grid-cols-[2rem_minmax(0,1fr)]"
           }`}
         >
           <div className={`flex items-center text-xs font-bold text-[var(--mut)] ${
@@ -95,7 +101,7 @@ function KanaGrid({
           }`}>
             {row.label}
           </div>
-          <div className={`grid gap-2 ${columns === 3 ? "grid-cols-3" : "grid-cols-5"}`}>
+          <div className={`grid gap-1 sm:gap-2 ${columns === 3 ? "grid-cols-3" : "grid-cols-5"}`}>
             {row.entries.map((entry, index) => entry ? (
               <button
                 key={entry.hiragana}
@@ -103,7 +109,7 @@ function KanaGrid({
                 onClick={() => onSelect(entry)}
                 aria-label={`${entry[script]}, ${entry.romaji}`}
                 aria-pressed={selected?.hiragana === entry.hiragana}
-                className={`flex min-h-[4.5rem] cursor-pointer flex-col items-center justify-center rounded-xl border bg-[var(--card)] transition-colors ${focusClass} ${
+                className={`flex min-h-16 min-w-0 touch-manipulation cursor-pointer flex-col sm:min-h-[4.5rem] items-center justify-center rounded-xl border bg-[var(--card)] transition-colors ${focusClass} ${
                   selected?.hiragana === entry.hiragana
                     ? "border-2 border-[var(--acc)]"
                     : "border-[var(--line)] hover:border-[var(--acc)]"
@@ -113,7 +119,7 @@ function KanaGrid({
                 <span className="text-xs text-[var(--mut)]">{entry.romaji}</span>
               </button>
             ) : (
-              <span key={`${row.label}-${index}`} aria-hidden="true" className="min-h-[4.5rem]" />
+              <span key={`${row.label}-${index}`} aria-hidden="true" className="min-h-16 sm:min-h-[4.5rem]" />
             ))}
           </div>
         </div>
@@ -123,9 +129,17 @@ function KanaGrid({
 }
 
 export default function KanaTable() {
-  const [script, setScript] = useState<Script>("hiragana");
+  const [script, setScript] = useState<Script | null>(null);
+  const [groupId, setGroupId] = useState("basic");
   const [selected, setSelected] = useState<KanaEntry | null>(null);
   const [speechMessage, setSpeechMessage] = useState("");
+
+  const openScript = (id: Script) => {
+    setScript((current) => (current === id ? null : id));
+    setGroupId("basic");
+    setSelected(null);
+    setSpeechMessage("");
+  };
 
   const selectKana = (entry: KanaEntry) => {
     setSelected(entry);
@@ -133,7 +147,7 @@ export default function KanaTable() {
   };
 
   const speakSelected = () => {
-    if (!selected) return;
+    if (!selected || !script) return;
     if (!("speechSynthesis" in window)) {
       setSpeechMessage("Trình duyệt này không hỗ trợ phát âm tự động.");
       return;
@@ -160,70 +174,79 @@ export default function KanaTable() {
     synthesis.speak(utterance);
   };
 
+  const group = GROUPS.find((g) => g.id === groupId) ?? GROUPS[0];
+
   return (
     <div className="mt-6">
-      <h2 className="mb-1 text-xl font-bold">Bảng chữ cái</h2>
-      <p className="mb-3 text-sm text-[var(--mut)]">Chọn một chữ để xem cách đọc. Học theo từng hàng từ trái sang phải.</p>
-
-      <div className="mb-4 flex gap-2">
+      <div className="mb-4 grid grid-cols-2 gap-2.5 sm:mb-5 sm:gap-4">
         {SCRIPTS.map((s) => (
           <button
             key={s.id}
             type="button"
-            onClick={() => setScript(s.id)}
-            aria-pressed={script === s.id}
-            className={`min-h-11 cursor-pointer rounded-xl border px-4 font-bold ${focusClass} ${
+            onClick={() => openScript(s.id)}
+            aria-expanded={script === s.id}
+            className={`flex cursor-pointer flex-col items-center gap-1 rounded-3xl border-2 px-2 py-4 text-center transition-colors sm:p-7 ${focusClass} ${
               script === s.id
                 ? "border-[var(--acc)] bg-[var(--acc)] text-[var(--onacc)]"
-                : "border-[var(--line)] bg-[var(--card)] text-[var(--ink)]"
+                : "border-[var(--line)] bg-[var(--card)] text-[var(--ink)] hover:border-[var(--acc)]"
             }`}
           >
-            {s.name}
+            <span lang="ja" aria-hidden="true" className="font-[var(--disp)] text-5xl font-extrabold leading-none sm:text-7xl">{s.sample}</span>
+            <b className="mt-2 text-lg">{s.name}</b>
+            <span className={`text-xs sm:text-sm ${script === s.id ? "" : "text-[var(--mut)]"}`}>{s.hint}</span>
           </button>
         ))}
       </div>
 
-      <div className="sticky bottom-2 z-10 mb-4 rounded-xl border border-[var(--line)] bg-[var(--bg)] p-4 text-sm text-[var(--mut)]">
-        <div className="flex items-center justify-between gap-3">
-          <div aria-live="polite">
-            {selected ? (
-              <>
-                <span className="font-[var(--disp)] text-3xl font-bold text-[var(--ink)]">{selected[script]}</span>
-                <span className="ml-3">Đọc là <b className="text-[var(--ink)]">{selected.romaji}</b></span>
-              </>
-            ) : "Chạm vào một ô chữ để xem cách đọc."}
+      {!script ? (
+        <p className="text-center text-sm text-[var(--mut)]">Chọn một bảng chữ cái để bắt đầu.</p>
+      ) : (
+        <>
+          <div className="mb-3 grid grid-cols-3 gap-1 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-1">
+            {GROUPS.map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() => setGroupId(g.id)}
+                aria-pressed={group.id === g.id}
+                className={`min-h-11 cursor-pointer rounded-xl text-sm font-bold ${focusClass} ${
+                  group.id === g.id ? "bg-[var(--line)] text-[var(--ink)]" : "text-[var(--mut)]"
+                }`}
+              >
+                {g.name}
+              </button>
+            ))}
           </div>
-          {selected && (
-            <button
-              type="button"
-              onClick={speakSelected}
-              className={`min-h-11 cursor-pointer rounded-xl border border-[var(--acc)] bg-[var(--acc)] px-4 font-bold text-[var(--onacc)] transition-opacity hover:opacity-90 ${focusClass}`}
-            >
-              Nghe phát âm
-            </button>
-          )}
-        </div>
-        {speechMessage && <p className="mt-2 text-[var(--bad)]" role="status">{speechMessage}</p>}
-      </div>
 
-      <section className={sectionClass}>
-        <h3 className="mb-4 text-lg font-bold">46 chữ cơ bản</h3>
-        <KanaGrid rows={BASIC_ROWS} script={script} selected={selected} onSelect={selectKana} />
-      </section>
+          <section className={sectionClass}>
+            <p className="mb-4 text-sm text-[var(--mut)]">{group.note}</p>
+            <KanaGrid rows={group.rows} script={script} selected={selected} onSelect={selectKana} columns={group.columns} />
+          </section>
 
-      <section className={sectionClass}>
-        <h3 className="mb-1 text-lg font-bold">Âm đục và âm bán đục</h3>
-        <p className="mb-4 text-sm text-[var(--mut)]">Dấu ゛làm âm chuyển sang hàng G, Z, D, B; dấu ゜tạo hàng P.</p>
-        <KanaGrid rows={VOICED_ROWS} script={script} selected={selected} onSelect={selectKana} />
-      </section>
-
-      <section className={sectionClass}>
-        <h3 className="mb-1 text-lg font-bold">Âm ghép</h3>
-        <p className="mb-4 text-sm text-[var(--mut)]">Ghép chữ hàng I với ゃ, ゅ, ょ nhỏ để tạo một âm tiết.</p>
-        <KanaGrid rows={COMBINATION_ROWS} script={script} selected={selected} onSelect={selectKana} columns={3} />
-      </section>
-
-      <p className="text-sm text-[var(--mut)]">Lưu ý: を thường đọc gần như “o” trong câu; ぢ và づ hiện ít gặp trong tiếng Nhật hiện đại.</p>
+          <div className="sticky bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-10 rounded-2xl border border-[var(--acc)] bg-[var(--bg)] p-3 sm:p-4 text-sm text-[var(--mut)]">
+            <div className="flex items-center justify-between gap-3">
+              <div aria-live="polite">
+                {selected ? (
+                  <>
+                    <span lang="ja" className="font-[var(--disp)] text-3xl font-bold text-[var(--ink)]">{selected[script]}</span>
+                    <span className="ml-3">Đọc là <b className="text-[var(--ink)]">{selected.romaji}</b></span>
+                  </>
+                ) : "Chạm vào một ô chữ để xem cách đọc."}
+              </div>
+              {selected && (
+                <button
+                  type="button"
+                  onClick={speakSelected}
+                  className={`min-h-11 shrink-0 cursor-pointer rounded-xl border border-[var(--acc)] bg-[var(--acc)] px-4 font-bold text-[var(--onacc)] hover:opacity-90 ${focusClass}`}
+                >
+                  Nghe phát âm
+                </button>
+              )}
+            </div>
+            {speechMessage && <p className="mt-2 text-[var(--bad)]" role="status">{speechMessage}</p>}
+          </div>
+        </>
+      )}
     </div>
   );
 }
