@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import Head from "../components/Head";
+import KanaTable from "../components/KanaTable";
 import { CONTENT } from "../data/content";
 import { useLang } from "../useLang";
 import { useAccount } from "../auth/AccountContext";
@@ -11,6 +12,14 @@ export default function Home() {
   const m = useLang();
   const { account } = useAccount();
   const pct = Math.round((m.goalDone / m.goalTotal) * 100);
+  if (m.code === "ja") {
+    return (
+      <>
+        <Head title={m.title} sub="Học bảng chữ cái Hiragana và Katakana." />
+        <KanaTable />
+      </>
+    );
+  }
   return (
     <>
       <Head title={m.title} sub={account
@@ -41,11 +50,6 @@ export default function Home() {
           <div className="h-full rounded-full bg-[var(--acc)] transition-[width] motion-reduce:transition-none" style={{ width: `${m.lessonProgress}%` }} />
         </div>
         <div className="mt-4">
-          {m.code === "ja" && (
-            <Link to="/ja/path" className={`${buttonClass} mr-3 border-[var(--acc)] bg-[var(--acc)] text-[var(--onacc)] hover:opacity-90`}>
-              Học bài
-            </Link>
-          )}
           <Link to={`/${m.code}/quiz`} className={`${buttonClass} border-[var(--line)] bg-[var(--card)] text-[var(--ink)] hover:border-[var(--acc)]`}>
             Làm bài kiểm tra
           </Link>

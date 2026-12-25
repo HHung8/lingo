@@ -1,8 +1,6 @@
 import { useState } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
-import Head from "../components/Head";
-import { useLang } from "../useLang";
 
+type Script = "hiragana" | "katakana";
 type KanaEntry = { hiragana: string; katakana: string; romaji: string };
 type KanaRow = { label: string; entries: (KanaEntry | null)[]; stackedLabel?: boolean };
 
@@ -13,6 +11,7 @@ const kana = (hiragana: string, katakana: string, romaji: string): KanaEntry => 
 });
 
 const BASIC_ROWS: KanaRow[] = [
+  { label: "A", entries: [kana("あ", "ア", "a"), kana("い", "イ", "i"), kana("う", "ウ", "u"), kana("え", "エ", "e"), kana("お", "オ", "o")] },
   { label: "K", entries: [kana("か", "カ", "ka"), kana("き", "キ", "ki"), kana("く", "ク", "ku"), kana("け", "ケ", "ke"), kana("こ", "コ", "ko")] },
   { label: "S", entries: [kana("さ", "サ", "sa"), kana("し", "シ", "shi"), kana("す", "ス", "su"), kana("せ", "セ", "se"), kana("そ", "ソ", "so")] },
   { label: "T", entries: [kana("た", "タ", "ta"), kana("ち", "チ", "chi"), kana("つ", "ツ", "tsu"), kana("て", "テ", "te"), kana("と", "ト", "to")] },
@@ -49,6 +48,14 @@ const COMBINATION_ROWS: KanaRow[] = [
 
 const VOWELS = ["A", "I", "U", "E", "O"];
 
+const SCRIPTS: { id: Script; name: string }[] = [
+  { id: "hiragana", name: "Hiragana" },
+  { id: "katakana", name: "Katakana" },
+];
+
+const sectionClass = "mb-4 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5";
+const focusClass = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--acc)]";
+
 function KanaGrid({
   rows,
   script,
@@ -57,7 +64,7 @@ function KanaGrid({
   columns = 5,
 }: {
   rows: KanaRow[];
-  script: "hiragana" | "katakana";
+  script: Script;
   selected: KanaEntry | null;
   onSelect: (entry: KanaEntry) => void;
   columns?: 3 | 5;
@@ -96,7 +103,7 @@ function KanaGrid({
                 onClick={() => onSelect(entry)}
                 aria-label={`${entry[script]}, ${entry.romaji}`}
                 aria-pressed={selected?.hiragana === entry.hiragana}
-                className={`flex min-h-[4.5rem] cursor-pointer flex-col items-center justify-center rounded-xl border bg-[var(--card)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--acc)] ${
+                className={`flex min-h-[4.5rem] cursor-pointer flex-col items-center justify-center rounded-xl border bg-[var(--card)] transition-colors ${focusClass} ${
                   selected?.hiragana === entry.hiragana
                     ? "border-2 border-[var(--acc)]"
                     : "border-[var(--line)] hover:border-[var(--acc)]"
@@ -115,14 +122,10 @@ function KanaGrid({
   );
 }
 
-export default function Kana() {
-  const meta = useLang();
-  const { script } = useParams();
+export default function KanaTable() {
+  const [script, setScript] = useState<Script>("hiragana");
   const [selected, setSelected] = useState<KanaEntry | null>(null);
   const [speechMessage, setSpeechMessage] = useState("");
-
-  if (meta.code !== "ja") return <Navigate to="/ja/path" replace />;
-  if (script !== "hiragana" && script !== "katakana") return <Navigate to="/ja/path" replace />;
 
   const selectKana = (entry: KanaEntry) => {
     setSelected(entry);
@@ -158,30 +161,30 @@ export default function Kana() {
   };
 
   return (
-    <>
-      <Head
-        title={script === "hiragana" ? "Bảng chữ Hiragana" : "Bảng chữ Katakana"}
-        sub="Chọn một chữ để xem cách đọc. Học theo từng hàng từ trái sang phải."
-      />
-      <section className="mb-6 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5">
-        <h2 className="mb-4 text-lg font-bold">41 chữ cơ bản</h2>
-        <KanaGrid rows={BASIC_ROWS} script={script} selected={selected} onSelect={selectKana} />
-      </section>
+    <div className="mt-6">
+      <h2 className="mb-1 text-xl font-bold">Bảng chữ cái</h2>
+      <p className="mb-3 text-sm text-[var(--mut)]">Chọn một chữ để xem cách đọc. Học theo từng hàng từ trái sang phải.</p>
 
-      <section className="mb-6 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5">
-        <h2 className="mb-1 text-lg font-bold">Âm đục và âm bán đục</h2>
-        <p className="mb-4 text-sm text-[var(--mut)]">Dấu ゛làm âm chuyển sang hàng G, Z, D, B; dấu ゜tạo hàng P.</p>
-        <KanaGrid rows={VOICED_ROWS} script={script} selected={selected} onSelect={selectKana} />
-      </section>
+      <div className="mb-4 flex gap-2">
+        {SCRIPTS.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => setScript(s.id)}
+            aria-pressed={script === s.id}
+            className={`min-h-11 cursor-pointer rounded-xl border px-4 font-bold ${focusClass} ${
+              script === s.id
+                ? "border-[var(--acc)] bg-[var(--acc)] text-[var(--onacc)]"
+                : "border-[var(--line)] bg-[var(--card)] text-[var(--ink)]"
+            }`}
+          >
+            {s.name}
+          </button>
+        ))}
+      </div>
 
-      <section className="mb-6 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5">
-        <h2 className="mb-1 text-lg font-bold">Âm ghép</h2>
-        <p className="mb-4 text-sm text-[var(--mut)]">Ghép chữ hàng I với ゃ, ゅ, ょ nhỏ để tạo một âm tiết.</p>
-        <KanaGrid rows={COMBINATION_ROWS} script={script} selected={selected} onSelect={selectKana} columns={3} />
-      </section>
-
-      <div className="mb-5 rounded-xl bg-[var(--bg)] p-4 text-sm text-[var(--mut)]">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="sticky bottom-2 z-10 mb-4 rounded-xl border border-[var(--line)] bg-[var(--bg)] p-4 text-sm text-[var(--mut)]">
+        <div className="flex items-center justify-between gap-3">
           <div aria-live="polite">
             {selected ? (
               <>
@@ -194,22 +197,33 @@ export default function Kana() {
             <button
               type="button"
               onClick={speakSelected}
-              className="min-h-11 cursor-pointer rounded-xl border border-[var(--acc)] bg-[var(--acc)] px-4 font-bold text-[var(--onacc)] transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--acc)]"
+              className={`min-h-11 cursor-pointer rounded-xl border border-[var(--acc)] bg-[var(--acc)] px-4 font-bold text-[var(--onacc)] transition-opacity hover:opacity-90 ${focusClass}`}
             >
               Nghe phát âm
             </button>
           )}
         </div>
         {speechMessage && <p className="mt-2 text-[var(--bad)]" role="status">{speechMessage}</p>}
-        <p className="mt-2">Lưu ý: を thường đọc gần như “o” trong câu; ぢ và づ hiện ít gặp trong tiếng Nhật hiện đại.</p>
       </div>
 
-      <Link
-        to="/ja/path"
-        className="inline-flex min-h-11 items-center rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 font-bold text-[var(--ink)] no-underline hover:border-[var(--acc)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--acc)]"
-      >
-        ← Quay lại lộ trình
-      </Link>
-    </>
+      <section className={sectionClass}>
+        <h3 className="mb-4 text-lg font-bold">46 chữ cơ bản</h3>
+        <KanaGrid rows={BASIC_ROWS} script={script} selected={selected} onSelect={selectKana} />
+      </section>
+
+      <section className={sectionClass}>
+        <h3 className="mb-1 text-lg font-bold">Âm đục và âm bán đục</h3>
+        <p className="mb-4 text-sm text-[var(--mut)]">Dấu ゛làm âm chuyển sang hàng G, Z, D, B; dấu ゜tạo hàng P.</p>
+        <KanaGrid rows={VOICED_ROWS} script={script} selected={selected} onSelect={selectKana} />
+      </section>
+
+      <section className={sectionClass}>
+        <h3 className="mb-1 text-lg font-bold">Âm ghép</h3>
+        <p className="mb-4 text-sm text-[var(--mut)]">Ghép chữ hàng I với ゃ, ゅ, ょ nhỏ để tạo một âm tiết.</p>
+        <KanaGrid rows={COMBINATION_ROWS} script={script} selected={selected} onSelect={selectKana} columns={3} />
+      </section>
+
+      <p className="text-sm text-[var(--mut)]">Lưu ý: を thường đọc gần như “o” trong câu; ぢ và づ hiện ít gặp trong tiếng Nhật hiện đại.</p>
+    </div>
   );
 }

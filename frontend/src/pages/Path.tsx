@@ -34,26 +34,7 @@ export default function Path() {
 
     return (
       <>
-        <Head title="Lộ trình tiếng Nhật" sub="Ôn bảng chữ cái hoặc chọn một cấp độ JLPT để bắt đầu học." />
-        <section className="mb-6">
-          <h2 className="mb-3 text-lg font-bold">Bảng chữ cái tiếng Nhật</h2>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {kanaScripts.map(({ script, title, character, description }) => (
-              <Link
-                key={script}
-                to={`/ja/kana/${script}`}
-                className="flex items-center gap-4 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 text-inherit no-underline transition-colors hover:border-[var(--acc)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--acc)]"
-              >
-                <span className="font-[var(--disp)] text-4xl font-bold text-[var(--acc)]" aria-hidden="true">{character}</span>
-                <span>
-                  <b className="block">{title}</b>
-                  <span className="text-sm text-[var(--mut)]">{description}</span>
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
-        <h2 className="mb-3 text-lg font-bold">Lộ trình JLPT</h2>
+        <h2 lang="ja" className="mb-3 text-lg font-bold">JLPT学習ロードマップ</h2>
         <div className="grid gap-3">
           {JLPT_LEVELS.map(({ level, description }) => (
             <Link
@@ -88,9 +69,8 @@ export default function Path() {
           const content = (
             <>
               <span
-                className={`w-11 shrink-0 text-center font-[var(--disp)] text-3xl font-extrabold ${
-                  u.st === "done" ? "text-[var(--ok)]" : "text-[var(--ink)]"
-                }`}
+                className={`w-11 shrink-0 text-center font-[var(--disp)] text-3xl font-extrabold ${u.st === "done" ? "text-[var(--ok)]" : "text-[var(--ink)]"
+                  }`}
                 aria-hidden="true"
               >
                 {u.j}
@@ -107,13 +87,12 @@ export default function Path() {
               <span className="shrink-0 rounded-full bg-[var(--line)] px-2.5 py-1 text-xs font-bold">{TAG[u.st]}</span>
             </>
           );
-          const className = `rounded-2xl border bg-[var(--card)] p-4 sm:px-5 ${
-            u.st === "now"
+          const className = `rounded-2xl border bg-[var(--card)] p-4 sm:px-5 ${u.st === "now"
               ? "border-2 border-[var(--acc)]"
               : u.st === "lock"
                 ? "border-[var(--line)] opacity-70"
                 : "border-[var(--line)]"
-          }`;
+            }`;
 
           return kanaScript ? (
             <Link

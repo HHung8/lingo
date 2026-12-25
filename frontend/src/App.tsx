@@ -4,7 +4,6 @@ import Home from "./pages/Home";
 import Path from "./pages/Path";
 import Quiz from "./pages/Quiz";
 import AccountPage from "./pages/Account";
-import Kana from "./pages/Kana";
 import Lesson from "./pages/Lesson";
 import AdminLessons from "./pages/AdminLessons";
 import UnitLessons from "./pages/UnitLessons";
@@ -32,7 +31,6 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="path" element={<Path />} />
         <Route path="unit/:unitIndex" element={<UnitLessons />} />
-        <Route path="kana/:script" element={<Kana />} />
         <Route path="lesson/:lessonId" element={<Lesson />} />
         <Route path="path/jlpt/:level" element={<JlptLevelPath />} />
         <Route path="path/jlpt/:level/kanji" element={<Kanji />} />
